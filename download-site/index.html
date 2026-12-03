@@ -4,21 +4,90 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#121619" />
-  <title>Gist Money — Download Android APK</title>
+  <title>Gist Money — Android Expense Tracker APK</title>
+  <meta name="description" content="Download Gist Money for Android. Local-first dark-mode personal expense tracker with budgets, credit card bills, analytics, lending tracker, and optional Google sync." />
   <link rel="icon" type="image/png" href="/app_logo.png" />
   <style>
+    @font-face {
+      font-family: 'Outfit';
+      src: url('/fonts/Outfit-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Outfit';
+      src: url('/fonts/Outfit-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Outfit';
+      src: url('/fonts/Outfit-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Outfit';
+      src: url('/fonts/Outfit-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('/fonts/Inter-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('/fonts/Inter-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('/fonts/Inter-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('/fonts/Inter-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
-      --bg: #121619;
-      --card: #1e2128;
+      --scaffold: #121619;
+      --card: #1E2128;
+      --card-inset: #13161C;
       --elevated: #252932;
-      --border: #2a2e37;
-      --text: #ffffff;
-      --muted: #9ea2aa;
-      --subtle: #5c6370;
-      --green: #22c55e;
-      --coral: #c75b5b;
-      --blue: #3b82f6;
-      --amber: #f59e0b;
+      --border: #2A2E37;
+      --pill-active: #2B2F3A;
+      --text: #FFFFFF;
+      --text-secondary: #9EA2AA;
+      --text-subtle: #5C6370;
+      --expense: #C75B5B;
+      --income: #22C55E;
+      --warning: #F59E0B;
+      --blue: #3B82F6;
+      --teal: #2DD4DF;
+      --pink: #FA6382;
+      --mint: #27D18A;
+      --cyan: #6FCBD8;
+      --navy-top: #0D1B2E;
+      --navy-bottom: #091424;
+      --navy-border: #1D3557;
+      --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     * {
@@ -27,105 +96,252 @@
       padding: 0;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background-color: var(--bg);
+    html {
+      background-color: var(--scaffold);
       color: var(--text);
-      line-height: 1.5;
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--scaffold);
+      color: var(--text);
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 28px 16px 48px;
+      line-height: 1.5;
+      padding: 24px 16px 48px;
     }
 
-    .container {
+    .page {
       width: 100%;
-      max-width: 560px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
+      max-width: 1080px;
+      margin: 0 auto;
     }
 
-    .hero {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      padding: 28px 24px;
+    /* Top App Header matching Home / More bar */
+    .topbar {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
     }
 
-    .logo-wrap {
-      width: 84px;
-      height: 84px;
-      border-radius: 24px;
-      overflow: hidden;
-      background: #14151a;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #14151A;
       border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
-    .logo-wrap img {
+    .brand-mark img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
 
-    h1 {
-      font-size: 28px;
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1.15;
     }
 
-    .tagline {
-      color: var(--muted);
-      font-size: 14.5px;
-      max-width: 420px;
-    }
-
-    .badges {
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
+      align-items: center;
       gap: 8px;
     }
 
-    .badge {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      color: var(--muted);
+    .dot-sep {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--text-subtle);
     }
 
-    .badge.green {
-      color: var(--green);
-      background: rgba(34, 197, 94, 0.12);
-      border-color: rgba(34, 197, 94, 0.25);
+    .repo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .repo-pill:hover {
+      background: var(--elevated);
+      border-color: #383D49;
+    }
+
+    /* Main 2-column stage */
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(300px, 390px);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Cash-Flow inspired Download Card (exact radial glow semantics) */
+    .hero-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 35%, rgba(199, 91, 91, 0.13), transparent 52%),
+        radial-gradient(circle at 88% 35%, rgba(34, 197, 94, 0.13), transparent 52%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .chip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--income);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .hero-desc {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      max-width: 500px;
+    }
+
+    /* Inner Net-Balance-style APK spec row */
+    .spec-well {
+      background: rgba(19, 22, 28, 0.85);
+      border-radius: 16px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .spec-label {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .spec-label strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .spec-val {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .download-btn {
-      margin-top: 6px;
-      width: 100%;
+      flex: 1 1 240px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      background: #ffffff;
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 999px;
+      background: #FFFFFF;
       color: #121619;
       text-decoration: none;
-      font-weight: 700;
+      font-family: var(--font-display);
       font-size: 16px;
-      padding: 16px 24px;
-      border-radius: 999px;
+      font-weight: 700;
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
@@ -138,169 +354,547 @@
       transform: translateY(0);
     }
 
-    .direct-link {
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .direct-link a {
-      color: var(--text);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    .card {
-      background: var(--card);
+    .hash-btn {
+      height: 52px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--elevated);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 20px 22px;
-    }
-
-    .card-title {
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
 
-    .grid {
+    .hash-btn:hover {
+      color: var(--text);
+      border-color: #3D4350;
+    }
+
+    .direct-line {
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .direct-line a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--text-subtle);
+    }
+
+    .direct-line a:hover {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    /* Exact More-Tab 2-col feature pill grid */
+    .section-heading {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .pill-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .feature-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      min-height: 54px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
       gap: 12px;
     }
 
-    @media (max-width: 460px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
+    .feature-pill svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
     }
 
-    .feature {
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
+    .feature-pill-text {
+      min-width: 0;
     }
 
-    .feature h3 {
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .feature p {
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .steps {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-left: 18px;
-      color: var(--muted);
+    .feature-pill-title {
+      font-family: var(--font-display);
       font-size: 13.5px;
-    }
-
-    .steps strong {
+      font-weight: 600;
+      line-height: 1.2;
       color: var(--text);
     }
 
-    .checksum {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #16191f;
+    .feature-pill-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Make-it-yours dark navy checklist card */
+    .install-card {
+      background: linear-gradient(155deg, var(--navy-top), var(--navy-bottom));
+      border: 1px solid var(--navy-border);
+      border-radius: 24px;
+      padding: 18px 20px;
+    }
+
+    .install-title {
+      font-family: var(--font-display);
+      font-size: 17.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .install-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .install-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-subtle);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .install-list strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .install-list code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    /* Right column: App preview matching _PeriodModeBar + real Android screen */
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .seg-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 4px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn[aria-selected="true"] {
+      background: var(--pill-active);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .phone-frame {
+      background: #0B0D10;
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      padding: 10px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .phone-screen {
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--scaffold);
+      border: 1px solid #1E2128;
+      aspect-ratio: 9 / 20;
+      position: relative;
+    }
+
+    .phone-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .preview-caption {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      padding: 2px 8px;
+    }
+
+    .sha-bar {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #16191F;
       border: 1px solid var(--border);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 11px;
-      color: var(--muted);
+      color: var(--text-secondary);
       word-break: break-all;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sha-bar strong {
+      color: var(--text);
     }
 
     footer {
-      text-align: center;
-      color: var(--subtle);
-      font-size: 12px;
-      margin-top: 4px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-subtle);
     }
 
     footer a {
-      color: var(--muted);
+      color: var(--text-secondary);
       text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 860px) {
+      .stage {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-col {
+        position: static;
+        max-width: 380px;
+        width: 100%;
+        margin: 4px auto 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 16px 12px 36px;
+      }
+
+      .hero-card {
+        padding: 18px;
+      }
+
+      .pill-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .seg-btn {
+        font-size: 11.5px;
+        padding: 7px 2px;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <section class="hero">
-      <div class="logo-wrap">
-        <img src="/app_logo.png" alt="Gist Money Logo" />
-      </div>
-      <div>
-        <h1>Gist Money</h1>
-        <p class="tagline">
-          Private, offline-first personal expense manager with smart analytics, budgets, scheduled bills, and lending trackers.
-        </p>
-      </div>
-      <div class="badges">
-        <span class="badge green">v1.0.0 Release</span>
-        <span class="badge">Android 8.0+ (Universal APK)</span>
-        <span class="badge">73.8 MB</span>
-      </div>
-      <a class="download-btn" href="/gist-money.apk" download="GistMoney.apk">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="7 10 12 15 17 10" />
-          <line x1="12" y1="15" x2="12" y2="3" />
-        </svg>
-        Download Gist Money APK
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <img src="/app_logo.png" alt="Gist Money logo" />
+        </span>
+        <span class="brand-text">
+          <h1>Gist Money</h1>
+          <span class="brand-sub">
+            <span>v1.0.0</span>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <span>Android 8.0+</span>
+          </span>
+        </span>
       </a>
-      <p class="direct-link">
-        Direct APK link: <a href="/gist-money.apk">anicondilya.vercel.app/gist-money.apk</a>
-      </p>
-    </section>
+      <a class="repo-pill" href="https://github.com/aquasimp/ExpenseTrackerClone" target="_blank" rel="noopener noreferrer">
+        GitHub
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7" />
+          <path d="M7 7h10v10" />
+        </svg>
+      </a>
+    </header>
 
-    <section class="card">
-      <div class="card-title">Highlights</div>
-      <div class="grid">
-        <div class="feature">
-          <h3>Spending Insights</h3>
-          <p>Category donut charts, cumulative spending prediction, daily averages, and period comparison.</p>
-        </div>
-        <div class="feature">
-          <h3>Budgets &amp; Bills</h3>
-          <p>Monthly overall &amp; category limits with 80%/100% alerts plus automated recurring transactions.</p>
-        </div>
-        <div class="feature">
-          <h3>Accounts &amp; Lending</h3>
-          <p>Cash, Bank, Wallet, Investments, Credit Cards with bill pay, and Lent/Borrowed split tracking.</p>
-        </div>
-        <div class="feature">
-          <h3>Local-First &amp; Export</h3>
-          <p>Works offline as Guest, PIN &amp; biometric lock, and instant CSV, Excel (.xlsx) &amp; PDF exports.</p>
-        </div>
-      </div>
-    </section>
+    <main class="stage">
+      <div class="left-col">
+        <section class="hero-card">
+          <div class="hero-inner">
+            <div class="hero-meta-row">
+              <span class="kicker">Android Release</span>
+              <span class="chip-pill">
+                <span class="chip-dot" aria-hidden="true"></span>
+                Offline-first · Zero paywall
+              </span>
+            </div>
 
-    <section class="card">
-      <div class="card-title">How to Install on Android</div>
-      <ol class="steps">
-        <li>Tap <strong>Download Gist Money APK</strong> above to save <code>GistMoney.apk</code> to your phone.</li>
-        <li>Open the downloaded file from your browser or Downloads app.</li>
-        <li>If Android asks permission for Chrome/Files, tap <strong>Allow from this source</strong>, then tap <strong>Install</strong>.</li>
-      </ol>
-      <div class="checksum">
-        <strong>SHA-256:</strong> 0F2510F5E7B996EAC2A8762201C799F8E263C5277DA392263D5C2AA2B5830B4C
+            <h2 class="hero-title">Clean dark-mode expense tracking that lives on your phone.</h2>
+
+            <p class="hero-desc">
+              Exact integer ₹ math with Indian grouping, credit card due reminders, budgets, scheduled bills, lending logs, CSV/XLSX/PDF export, and optional Google Firestore sync.
+            </p>
+
+            <div class="spec-well">
+              <span class="spec-label">Package: <strong>GistMoney.apk</strong> (Universal arm64 + armeabi + x86_64)</span>
+              <span class="spec-val">73.8 MB</span>
+            </div>
+
+            <div class="cta-row">
+              <a class="download-btn" href="/gist-money.apk" download="GistMoney.apk">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download APK
+              </a>
+              <button class="hash-btn" id="copyHashBtn" type="button" title="Copy full SHA-256 checksum">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span id="copyHashLabel">SHA-256: 0F2510F5…</span>
+              </button>
+            </div>
+
+            <div class="direct-line">
+              <span>Direct link: <a href="/gist-money.apk">anicondilya.vercel.app/gist-money.apk</a></span>
+              <span>Local SQLite (Drift) + Firebase Sync</span>
+            </div>
+          </div>
+        </section>
+
+        <div>
+          <h3 class="section-heading">Included in the app</h3>
+          <div class="pill-grid">
+            <div class="feature-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              <div class="feature-pill-text">
+                <div class="feature-pill-title">Cash Flow &amp; Ledger</div>
+                <div class="feature-pill-sub">Calculator input, tags, receipts</div>
+              </div>
+            </div>
+
+            <div class="feature-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2DD4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <div class="feature-pill-text">
+                <div class="feature-pill-title">Scheduled Txns</div>
+                <div class="feature-pill-sub">Auto bills &amp; 24h alerts</div>
+              </div>
+            </div>
+
+            <div class="feature-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#FA6382" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+              </svg>
+              <div class="feature-pill-text">
+                <div class="feature-pill-title">Monthly Budgets</div>
+                <div class="feature-pill-sub">80% &amp; 100% threshold alerts</div>
+              </div>
+            </div>
+
+            <div class="feature-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#27D18A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" />
+              </svg>
+              <div class="feature-pill-text">
+                <div class="feature-pill-title">Trends &amp; Stats</div>
+                <div class="feature-pill-sub">Forecasts, payment modes, averages</div>
+              </div>
+            </div>
+
+            <div class="feature-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#6FCBD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="20" height="14" x="2" y="5" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+              <div class="feature-pill-text">
+                <div class="feature-pill-title">Cards &amp; Accounts</div>
+                <div class="feature-pill-sub">Bill cycle due reminders &amp; privacy</div>
+              </div>
+            </div>
+
+            <div class="feature-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <div class="feature-pill-text">
+                <div class="feature-pill-title">Alerts &amp; Lending</div>
+                <div class="feature-pill-sub">Daily log nudge, dues &amp; overdue</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="install-card">
+          <h3 class="install-title">Install on Android</h3>
+          <ol class="install-list">
+            <li>
+              <span class="step-num">1</span>
+              <span>Tap <strong>Download APK</strong> above to save <code>GistMoney.apk</code>.</span>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <span>Open the APK from Chrome downloads or your Files app.</span>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <span>If prompted, tap <strong>Allow from this source</strong>, then press <strong>Install</strong>.</span>
+            </li>
+          </ol>
+        </section>
       </div>
-    </section>
+
+      <aside class="preview-col" aria-label="App screenshots">
+        <div class="seg-bar" role="tablist" aria-label="App screen preview">
+          <button class="seg-btn" role="tab" aria-selected="true" data-img="/screens/home.png" data-caption="Home: Cash Flow, Make it yours checklist & spending donut">Home</button>
+          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/analysis.png" data-caption="Analysis: Period summary, Budget prompt & Categories">Analysis</button>
+          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/stats.png" data-caption="Insights: Financial trends, Payment modes & Averages">Stats</button>
+          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/alerts.png" data-caption="Notifications: Daily reminder, Weekly digest & Smart dues">Alerts</button>
+          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/more.png" data-caption="More: Google cloud sync status, Views & Settings">More</button>
+        </div>
+
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <img id="previewImg" src="/screens/home.png" alt="Gist Money Home screen" />
+          </div>
+        </div>
+
+        <p class="preview-caption" id="previewCaption">
+          Home: Cash Flow, Make it yours checklist &amp; spending donut
+        </p>
+      </aside>
+    </main>
+
+    <div class="sha-bar">
+      <span><strong>SHA-256:</strong> 0F2510F5E7B996EAC2A8762201C799F8E263C5277DA392263D5C2AA2B5830B4C</span>
+      <span>Signed release build · Min SDK 26 (Android 8.0)</span>
+    </div>
 
     <footer>
-      Source repository: <a href="https://github.com/aquasimp/ExpenseTrackerClone" target="_blank" rel="noopener noreferrer">github.com/aquasimp/ExpenseTrackerClone</a>
+      <span>Gist Money · Built with Flutter &amp; Drift</span>
+      <a href="https://github.com/aquasimp/ExpenseTrackerClone" target="_blank" rel="noopener noreferrer">
+        github.com/aquasimp/ExpenseTrackerClone
+      </a>
     </footer>
-  </main>
+  </div>
+
+  <script>
+    (function () {
+      const fullHash = '0F2510F5E7B996EAC2A8762201C799F8E263C5277DA392263D5C2AA2B5830B4C';
+      const copyBtn = document.getElementById('copyHashBtn');
+      const copyLabel = document.getElementById('copyHashLabel');
+
+      copyBtn.addEventListener('click', async function () {
+        try {
+          await navigator.clipboard.writeText(fullHash);
+          copyLabel.textContent = 'SHA-256 Copied';
+          setTimeout(function () {
+            copyLabel.textContent = 'SHA-256: 0F2510F5…';
+          }, 1800);
+        } catch (_) {}
+      });
+
+      const tabs = Array.from(document.querySelectorAll('.seg-btn'));
+      const previewImg = document.getElementById('previewImg');
+      const previewCaption = document.getElementById('previewCaption');
+
+      function selectTab(tab) {
+        tabs.forEach(function (t) {
+          t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        });
+        previewImg.src = tab.dataset.img;
+        previewImg.alt = 'Gist Money ' + tab.textContent.trim() + ' screen';
+        previewCaption.textContent = tab.dataset.caption;
+      }
+
+      tabs.forEach(function (tab, idx) {
+        tab.addEventListener('click', function () {
+          selectTab(tab);
+        });
+        tab.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            const next = tabs[(idx + 1) % tabs.length];
+            next.focus();
+            selectTab(next);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+            prev.focus();
+            selectTab(prev);
+          }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
