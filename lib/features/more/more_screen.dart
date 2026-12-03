@@ -413,6 +413,8 @@ class MoreScreen extends ConsumerWidget {
       messenger.showSnackBar(
         const SnackBar(content: Text('Signed in and synced with cloud!')),
       );
+    } on SignInCancelledException {
+      // User dismissed Google account picker
     } on FirebaseNotConfiguredException catch (e) {
       if (!context.mounted) return;
       await showDialog<void>(

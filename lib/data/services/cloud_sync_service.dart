@@ -29,6 +29,10 @@ class SyncBlockedSignOutException implements Exception {
   String toString() => message;
 }
 
+class SignInCancelledException implements Exception {
+  const SignInCancelledException();
+}
+
 class CloudSyncService {
   CloudSyncService._();
   static final CloudSyncService instance = CloudSyncService._();
@@ -100,18 +104,33 @@ class CloudSyncService {
     }
 
     await _ensureGoogleSignInInitialized();
-    final GoogleSignInAccount googleAccount =
-        await GoogleSignIn.instance.authenticate();
+    final GoogleSignInAccount googleAccount;
+    try {
+      googleAccount = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw const SignInCancelledException();
+      }
+      rethrow;
+    }
 
     final idToken = googleAccount.authentication.idToken;
-    final authz = await googleAccount.authorizationClient
-            .authorizationForScopes(['email', 'profile', 'openid']) ??
-        await googleAccount.authorizationClient
-            .authorizeScopes(['email', 'profile', 'openid']);
+    String? accessToken;
+    try {
+      final authz = await googleAccount.authorizationClient
+          .authorizationForScopes(['email', 'profile']);
+      accessToken = authz?.accessToken;
+    } catch (_) {}
+
+    if (idToken == null || idToken.isEmpty) {
+      throw StateError(
+        'Google Sign-In did not return an ID token. Verify SHA-1/SHA-256 and Web Client ID in Firebase Console.',
+      );
+    }
 
     final credential = GoogleAuthProvider.credential(
       idToken: idToken,
-      accessToken: authz.accessToken,
+      accessToken: accessToken,
     );
 
     final userCred =
@@ -175,7 +194,8 @@ class CloudSyncService {
         final probe = await userDoc
             .collection(col)
             .limit(1)
-            .get(const GetOptions(source: Source.server));
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 15));
         if (probe.docs.isNotEmpty) {
           cloudHasData = true;
           break;
@@ -302,7 +322,8 @@ class CloudSyncService {
         .doc(uid)
         .collection('meta')
         .doc('preferences')
-        .set(prefs, SetOptions(merge: true));
+        .set(prefs, SetOptions(merge: true))
+        .timeout(const Duration(seconds: 15));
   }
 
   Future<void> _pushLocalChangesSince(
@@ -434,10 +455,13 @@ class CloudSyncService {
     for (final col in SyncCollections.all) {
       final ref = userDoc.collection(col);
       final snap = sinceMs == null
-          ? await ref.get(const GetOptions(source: Source.server))
+          ? await ref
+              .get(const GetOptions(source: Source.server))
+              .timeout(const Duration(seconds: 15))
           : await ref
               .where('updatedAt', isGreaterThan: sinceMs)
-              .get(const GetOptions(source: Source.server));
+              .get(const GetOptions(source: Source.server))
+              .timeout(const Duration(seconds: 15));
 
       final remoteEnvelopes = snap.docs.map((d) {
         final data = d.data();
@@ -525,7 +549,7 @@ class CloudSyncService {
         batch.set(colRef.doc(item.id), item.data, SetOptions(merge: true));
         count++;
         if (count >= 400) {
-          await batch.commit();
+          await batch.commit().timeout(const Duration(seconds: 15));
           batch = firestore.batch();
           count = 0;
         }
@@ -533,7 +557,7 @@ class CloudSyncService {
     }
 
     if (count > 0) {
-      await batch.commit();
+      await batch.commit().timeout(const Duration(seconds: 15));
     }
   }
 }

@@ -464,6 +464,8 @@ class SettingsScreen extends ConsumerWidget {
       messenger.showSnackBar(
         const SnackBar(content: Text('Signed in and synced cleanly.')),
       );
+    } on SignInCancelledException {
+      // User dismissed Google account picker
     } on FirebaseNotConfiguredException catch (e) {
       if (!context.mounted) return;
       await showDialog<void>(
@@ -552,6 +554,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       );
+    } on SignInCancelledException {
+      // User dismissed Google account picker
     } on FirebaseNotConfiguredException catch (e) {
       if (!context.mounted) return;
       await showDialog<void>(
@@ -618,6 +622,8 @@ class SettingsScreen extends ConsumerWidget {
           content: Text('Restored $applied record updates from Google Drive.'),
         ),
       );
+    } on SignInCancelledException {
+      // User dismissed Google account picker
     } on FirebaseNotConfiguredException catch (e) {
       if (!context.mounted) return;
       await showDialog<void>(
