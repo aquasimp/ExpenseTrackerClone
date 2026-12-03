@@ -1,0 +1,201 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gist_money/features/accounts/account_detail_screen.dart';
+import 'package:gist_money/features/accounts/accounts_screen.dart';
+import 'package:gist_money/features/analysis/analysis_screen.dart';
+import 'package:gist_money/features/categories/categories_screen.dart';
+import 'package:gist_money/features/home/home_screen.dart';
+import 'package:gist_money/features/import_export/import_transactions_screen.dart';
+import 'package:gist_money/features/more/about_screen.dart';
+import 'package:gist_money/features/more/faqs_screen.dart';
+import 'package:gist_money/features/more/feature_placeholder_screen.dart';
+import 'package:gist_money/features/more/more_screen.dart';
+import 'package:gist_money/features/tags/tags_screen.dart';
+import 'package:gist_money/features/transactions/add_edit_transaction_screen.dart';
+import 'package:gist_money/features/transactions/transactions_screen.dart';
+import 'package:gist_money/shared/widgets/app_bottom_nav.dart';
+import 'package:go_router/go_router.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/home',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return _MainShellScaffold(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/analysis',
+                builder: (context, state) => const AnalysisScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/accounts',
+                builder: (context, state) => const AccountsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/more',
+                builder: (context, state) => const MoreScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/add-transaction',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final initialType = state.uri.queryParameters['type'];
+          return AddEditTransactionScreen(initialType: initialType);
+        },
+      ),
+      GoRoute(
+        path: '/edit-transaction/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return AddEditTransactionScreen(transactionId: id);
+        },
+      ),
+      GoRoute(
+        path: '/transactions',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const TransactionsScreen(),
+      ),
+      GoRoute(
+        path: '/account/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            AccountDetailScreen(accountId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/categories',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CategoriesScreen(),
+      ),
+      GoRoute(
+        path: '/tags',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const TagsScreen(),
+      ),
+      GoRoute(
+        path: '/import',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ImportTransactionsScreen(),
+      ),
+      GoRoute(
+        path: '/faqs',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FaqsScreen(),
+      ),
+      GoRoute(
+        path: '/about',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AboutScreen(),
+      ),
+      // Release 1 clean stubs for Release 2 feature destinations
+      GoRoute(
+        path: '/scheduled',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Scheduled Txns'),
+      ),
+      GoRoute(
+        path: '/budgets',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Budgets'),
+      ),
+      GoRoute(
+        path: '/lending',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Lending & Borrowing'),
+      ),
+      GoRoute(
+        path: '/views/day',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Day View'),
+      ),
+      GoRoute(
+        path: '/views/calendar',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Calendar View'),
+      ),
+      GoRoute(
+        path: '/views/custom',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Custom View'),
+      ),
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Settings'),
+      ),
+      GoRoute(
+        path: '/privacy-security',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const FeaturePlaceholderScreen(title: 'Privacy & Security'),
+      ),
+    ],
+  );
+});
+
+class _MainShellScaffold extends StatelessWidget {
+  const _MainShellScaffold({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(child: navigationShell),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppBottomNav(
+              currentIndex: navigationShell.currentIndex,
+              onSelectTab: (idx) {
+                navigationShell.goBranch(
+                  idx,
+                  initialLocation: idx == navigationShell.currentIndex,
+                );
+              },
+              onTapAdd: () => context.push('/add-transaction'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
