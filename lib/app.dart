@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/core/theme/app_theme.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/services/automation_service.dart';
+import 'package:gist_money/data/services/cloud_sync_service.dart';
 import 'package:gist_money/data/services/notification_service.dart';
 import 'package:gist_money/features/security/app_lock_gate.dart';
 import 'package:gist_money/router/app_router.dart';
@@ -25,10 +26,15 @@ class _GistMoneyAppState extends ConsumerState<GistMoneyApp> {
 
   Future<void> _initBackgroundAutomation() async {
     try {
+      final db = ref.read(appDatabaseProvider);
+      CloudSyncService.instance.attachDatabaseSyncHook(db);
       await NotificationService.instance.init();
       await AutomationService.registerBackgroundSchedule();
-      final db = ref.read(appDatabaseProvider);
       await AutomationService.runAllChecks(db);
+      final fbOk = await CloudSyncService.instance.ensureFirebaseInitialized();
+      if (fbOk && CloudSyncService.instance.currentFirebaseUser != null) {
+        unawaited(CloudSyncService.instance.runBackgroundSync(db));
+      }
     } catch (_) {
       // Non-fatal in headless test environments
     }

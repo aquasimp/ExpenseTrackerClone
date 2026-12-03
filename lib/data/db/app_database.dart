@@ -219,6 +219,9 @@ class AppDatabase extends _$AppDatabase {
 
   static const _uuid = Uuid();
 
+  /// Optional hook invoked whenever local state becomes dirty for cloud sync.
+  static void Function()? onPendingSyncMarked;
+
   @override
   int get schemaVersion => 1;
 
@@ -441,6 +444,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> markPendingSync() async {
     await setSetting('pending_changes', 'true');
+    onPendingSyncMarked?.call();
   }
 
   // -------------------- ACCOUNTS --------------------
@@ -1130,6 +1134,93 @@ class AppDatabase extends _$AppDatabase {
       );
     });
     await markPendingSync();
+  }
+
+  // -------------------- CLOUD SYNC & RESET --------------------
+
+  Future<List<Account>> getAccountsSince(int sinceMs) =>
+      (select(accounts)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<Category>> getCategoriesSince(int sinceMs) =>
+      (select(categories)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<Tag>> getTagsSince(int sinceMs) =>
+      (select(tags)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<Transaction>> getTransactionsSince(int sinceMs) =>
+      (select(transactions)
+            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<TransactionTag>> getTransactionTagsSince(int sinceMs) =>
+      (select(transactionTags)
+            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<Budget>> getBudgetsSince(int sinceMs) =>
+      (select(budgets)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<ScheduledTxn>> getScheduledTxnsSince(int sinceMs) =>
+      (select(scheduledTxns)
+            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<Lending>> getLendingsSince(int sinceMs) =>
+      (select(lendings)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  Future<List<LendingRepayment>> getLendingRepaymentsSince(int sinceMs) =>
+      (select(lendingRepayments)
+            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
+          .get();
+
+  /// Applies winning remote entities locally in a single transaction without marking pending sync.
+  Future<void> applySyncedBatch({
+    List<AccountsCompanion> accountsList = const [],
+    List<CategoriesCompanion> categoriesList = const [],
+    List<TagsCompanion> tagsList = const [],
+    List<TransactionsCompanion> txnsList = const [],
+    List<TransactionTagsCompanion> txnTagsList = const [],
+    List<BudgetsCompanion> budgetsList = const [],
+    List<ScheduledTxnsCompanion> scheduledList = const [],
+    List<LendingsCompanion> lendingsList = const [],
+    List<LendingRepaymentsCompanion> repaymentsList = const [],
+  }) async {
+    await transaction(() async {
+      await batch((b) {
+        if (accountsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(accounts, accountsList);
+        }
+        if (categoriesList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(categories, categoriesList);
+        }
+        if (tagsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(tags, tagsList);
+        }
+        if (txnsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(transactions, txnsList);
+        }
+        if (txnTagsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(transactionTags, txnTagsList);
+        }
+        if (budgetsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(budgets, budgetsList);
+        }
+        if (scheduledList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(scheduledTxns, scheduledList);
+        }
+        if (lendingsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(lendings, lendingsList);
+        }
+        if (repaymentsList.isNotEmpty) {
+          b.insertAllOnConflictUpdate(lendingRepayments, repaymentsList);
+        }
+      });
+    });
   }
 
   /// Wipes all user data (used on Settings -> Delete all data or Sign Out) and re-seeds defaults.

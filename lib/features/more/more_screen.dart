@@ -5,6 +5,7 @@ import 'package:gist_money/core/theme/app_colors.dart';
 import 'package:gist_money/core/theme/app_theme.dart';
 import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/services/cloud_sync_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,12 +17,16 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileName = ref.watch(profileNameProvider);
     final settings = ref.watch(settingsMapProvider);
+    final firebaseUid = settings['firebase_uid'];
+    final userEmail = settings['user_email'];
+    final isSignedIn = firebaseUid != null && firebaseUid.isNotEmpty;
     final lastSyncedRaw = settings['last_synced_at'];
     final pendingChanges = settings['pending_changes'] == 'true';
     final lastSyncedMs =
         lastSyncedRaw != null ? int.tryParse(lastSyncedRaw) : null;
 
-    final isSyncedUpToDate = lastSyncedMs != null && !pendingChanges;
+    final isSyncedUpToDate =
+        isSignedIn && lastSyncedMs != null && !pendingChanges;
     final topPad = MediaQuery.viewPaddingOf(context).top;
 
     return Scaffold(
@@ -101,13 +106,23 @@ class MoreScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               GestureDetector(
-                                onTap: () => _handleSignInTap(context),
+                                onTap: isSignedIn
+                                    ? () => context.push('/settings')
+                                    : () => _handleSignInTap(context, ref),
                                 child: Text(
-                                  'Sign in',
+                                  isSignedIn
+                                      ? (userEmail ?? 'Signed in')
+                                      : 'Sign in',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTheme.bodyStyle(
-                                    size: 15,
-                                    weight: FontWeight.w500,
-                                    color: AppColors.textPrimary,
+                                    size: 14.5,
+                                    weight: isSignedIn
+                                        ? FontWeight.w400
+                                        : FontWeight.w500,
+                                    color: isSignedIn
+                                        ? AppColors.textSecondary
+                                        : AppColors.textPrimary,
                                   ),
                                 ),
                               ),
@@ -135,54 +150,76 @@ class MoreScreen extends ConsumerWidget {
                     ),
                   ),
                   const Divider(height: 1, color: AppColors.cardBorder),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSyncedUpToDate
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.warning_amber_rounded,
-                          color: isSyncedUpToDate
-                              ? AppColors.income
-                              : AppColors.textPrimary,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            isSyncedUpToDate
-                                ? 'All changes backed up · last synced ${DateFormatter.formatLastSynced(lastSyncedMs)}'
-                                : "Your data hasn't been backed up in a while.",
-                            style: AppTheme.bodyStyle(
-                              size: 13.5,
-                              color: AppColors.textSecondary,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                        if (!isSyncedUpToDate) ...[
-                          const SizedBox(width: 10),
-                          InkWell(
-                            onTap: () => _handleBackupTap(context),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 4,
+                  ValueListenableBuilder<bool>(
+                    valueListenable: CloudSyncService.instance.syncingNotifier,
+                    builder: (context, isSyncing, _) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                        child: Row(
+                          children: [
+                            if (isSyncing)
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            else
+                              Icon(
+                                isSyncedUpToDate
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.warning_amber_rounded,
+                                color: isSyncedUpToDate
+                                    ? AppColors.income
+                                    : AppColors.textPrimary,
+                                size: 22,
                               ),
+                            const SizedBox(width: 12),
+                            Expanded(
                               child: Text(
-                                'Backup now',
-                                style: AppTheme.titleStyle(
-                                  size: 15,
-                                  weight: FontWeight.w700,
+                                isSyncing
+                                    ? 'Backing up your data...'
+                                    : isSyncedUpToDate
+                                        ? 'All changes backed up · last synced ${DateFormatter.formatLastSynced(lastSyncedMs)}'
+                                        : isSignedIn
+                                            ? 'Pending changes waiting to sync.'
+                                            : "Your data hasn't been backed up in a while.",
+                                style: AppTheme.bodyStyle(
+                                  size: 13.5,
+                                  color: AppColors.textSecondary,
+                                  height: 1.35,
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
+                            if (!isSyncing && !isSyncedUpToDate) ...[
+                              const SizedBox(width: 10),
+                              InkWell(
+                                onTap: () => _handleBackupTap(
+                                  context,
+                                  ref,
+                                  isSignedIn: isSignedIn,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    'Backup now',
+                                    style: AppTheme.titleStyle(
+                                      size: 15,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -358,56 +395,64 @@ class MoreScreen extends ConsumerWidget {
     WidgetRef ref,
     String current,
   ) async {
-    final ctrl = TextEditingController(text: current);
     final updated = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Your name', style: AppTheme.titleStyle(size: 18)),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Enter your name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primaryButtonBg,
-              foregroundColor: AppColors.primaryButtonFg,
-            ),
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _RenameProfileDialog(initialName: current),
     );
     if (updated != null && updated.isNotEmpty) {
       await ref.read(appDatabaseProvider).setSetting('profile_name', updated);
     }
   }
 
-  void _handleSignInTap(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Local Guest mode is active. Google Sign-In & cloud sync are enabled in Release 3.',
+  Future<void> _handleSignInTap(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await CloudSyncService.instance.signInWithGoogle(
+        ref.read(appDatabaseProvider),
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Signed in and synced with cloud!')),
+      );
+    } on FirebaseNotConfiguredException catch (e) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Firebase Setup Needed'),
+          content: Text(e.toString()),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Sign-in failed: $e')));
+    }
   }
 
-  void _handleBackupTap(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Your data is stored locally on device. Sign in (Release 3) for automatic Firestore backup, or export CSV from Transactions/Analysis.',
-        ),
-      ),
-    );
+  Future<void> _handleBackupTap(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isSignedIn,
+  }) async {
+    if (!isSignedIn) {
+      await _handleSignInTap(context, ref);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await CloudSyncService.instance.syncNow(ref.read(appDatabaseProvider));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('All changes backed up cleanly.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Backup failed: $e')),
+      );
+    }
   }
 
   Future<void> _inviteFriend() async {
@@ -589,6 +634,58 @@ class _MoreOptionRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RenameProfileDialog extends StatefulWidget {
+  const _RenameProfileDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_RenameProfileDialog> createState() => _RenameProfileDialogState();
+}
+
+class _RenameProfileDialogState extends State<_RenameProfileDialog> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Your name', style: AppTheme.titleStyle(size: 18)),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(hintText: 'Enter your name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryButtonBg,
+            foregroundColor: AppColors.primaryButtonFg,
+          ),
+          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

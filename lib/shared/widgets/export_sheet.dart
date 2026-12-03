@@ -30,6 +30,8 @@ class ExportSheet {
 
     final format = await showModalBottomSheet<ExportFormat>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
       builder: (ctx) => SafeArea(
         child: Padding(

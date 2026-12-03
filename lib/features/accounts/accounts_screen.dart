@@ -454,6 +454,7 @@ class PayCreditCardBillSheet extends ConsumerStatefulWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
       builder: (_) => PayCreditCardBillSheet(cardSummary: cardSummary),
@@ -651,6 +652,7 @@ class AddEditAccountSheet extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context, {Account? account}) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
       builder: (_) => AddEditAccountSheet(account: account),

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
+import 'package:gist_money/data/services/cloud_sync_service.dart';
 import 'package:gist_money/data/services/notification_service.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -17,7 +18,11 @@ void gistWorkmanagerDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     final db = AppDatabase();
     try {
+      if (taskName == kCloudSyncTask) {
+        return await CloudSyncService.instance.runBackgroundSync(db);
+      }
       await AutomationService.runAllChecks(db);
+      await CloudSyncService.instance.runBackgroundSync(db);
       return true;
     } catch (_) {
       return false;

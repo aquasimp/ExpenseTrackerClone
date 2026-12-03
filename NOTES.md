@@ -29,3 +29,15 @@
    - Dedicated `ConsumerStatefulWidget` sheets (`_BudgetEditorSheet`, `_ScheduledEditorSheet`, `_LendingEditorSheet`, `_RepaymentSheet`, `_SetPinSheet`) own and dispose their `TextEditingController`s inside `State.dispose()` so route pop transition animations never access disposed controllers.
 4. **Local Security (`AppLockGate` + `local_auth`)**:
    - App Lock stores SHA-256 salted hashes of 4-digit PINs in `AppSettings`, guards against `AppLifecycleState.paused`/`resumed` loops while the Android biometric prompt is displayed, and supports fallback PIN keypad unlock.
+
+## Release 3 Decisions
+1. **`google_sign_in 7.2.0` + Conditional Gradle Google Services Plugin**:
+   - Implemented Google authentication using the current `google_sign_in 7.x` singleton API (`GoogleSignIn.instance.initialize()`, `authenticate()`, and `authorizationClient`) paired with `FirebaseAuth.instance.signInWithCredential`.
+   - `android/app/build.gradle.kts` conditionally applies `com.google.gms.google-services` only when `android/app/google-services.json` is present, allowing clean builds prior to running `flutterfire configure`, while `CloudSyncService.ensureFirebaseInitialized()` degrades gracefully into Guest mode and surfaces clear instructions referencing `README.md` if Sign-In is invoked before Firebase configuration.
+2. **Union-by-ID LWW Cloud Sync & Firestore Security**:
+   - Syncs `accounts`, `categories`, `tags`, `transactions`, `transaction_tags`, `budgets`, `scheduled_txns`, `lendings`, `lending_repayments`, and user preferences under `users/{uid}/...` (`firestore.rules` restricts access strictly to `request.auth.uid == userId`).
+   - Attachments stay local on-device without Cloud Storage.
+   - First sign-in uploads all local data if remote is empty, or performs a full union-by-id last-write-wins merge on `updatedAt` (honoring `deletedAt` tombstones). Subsequent syncs use incremental `last_synced_at` cursor queries (`where('updatedAt', isGreaterThan: sinceMs)`) and schedule network-constrained WorkManager retries with exponential backoff.
+   - Sign out checks `pending_changes`, forces sync first (blocking sign-out if offline/sync fails), signs out Firebase + Google, and wipes local Drift data back to a clean Guest state.
+3. **Root-Navigator Modals Inside Shell Routes**:
+   - Passed `useRootNavigator: true` for modal bottom sheets triggered inside `StatefulShellRoute` tabs (`ExportSheet`, `PayCreditCardBillSheet`, `AddEditAccountSheet`) so sheets always render above the bottom navigation bar and center FAB.

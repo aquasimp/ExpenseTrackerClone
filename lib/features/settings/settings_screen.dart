@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/core/theme/app_colors.dart';
 import 'package:gist_money/core/theme/app_theme.dart';
+import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/providers/release2_providers.dart';
+import 'package:gist_money/data/services/cloud_sync_service.dart';
 import 'package:gist_money/data/services/notification_service.dart';
 import 'package:gist_money/shared/widgets/export_sheet.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +46,11 @@ class SettingsScreen extends ConsumerWidget {
     final notifyScheduled = settings['notify_scheduled'] != 'false';
     final notifyCcBills = settings['notify_cc_bills'] != 'false';
     final notifyLending = settings['notify_lending'] != 'false';
+    final firebaseUid = settings['firebase_uid'];
+    final userEmail = settings['user_email'];
+    final isSignedIn = firebaseUid != null && firebaseUid.isNotEmpty;
+    final lastSyncedMs = int.tryParse(settings['last_synced_at'] ?? '');
+    final pendingChanges = settings['pending_changes'] == 'true';
 
     final defaultAccountName = accounts
             .where((a) => a.id == defaultAccountId)
@@ -57,6 +64,74 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
         children: [
+          _SectionLabel('ACCOUNT & CLOUD SYNC'),
+          _SettingsGroupCard(
+            children: [
+              if (!isSignedIn) ...[
+                ListTile(
+                  leading: const Icon(Icons.person_outline_rounded),
+                  title: const Text('Guest Mode (Local Only)'),
+                  subtitle: Text(
+                    'Sign in with Google to sync automatically across devices.',
+                    style: AppTheme.bodyStyle(
+                      size: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.login_rounded, color: AppColors.income),
+                  title: const Text('Sign in with Google'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _signInGoogle(context, ref),
+                ),
+              ] else ...[
+                ListTile(
+                  leading: const Icon(
+                    Icons.cloud_done_outlined,
+                    color: AppColors.income,
+                  ),
+                  title: Text(userEmail ?? 'Google Account'),
+                  subtitle: Text(
+                    pendingChanges
+                        ? 'Changes waiting to sync'
+                        : lastSyncedMs != null
+                            ? 'Last synced ${DateFormatter.formatLastSynced(lastSyncedMs)}'
+                            : 'Ready to sync',
+                    style: AppTheme.bodyStyle(
+                      size: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.sync_rounded),
+                  title: const Text('Backup now'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _backupNow(context, ref),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.logout_rounded,
+                    color: AppColors.warning,
+                  ),
+                  title: const Text('Sign out'),
+                  subtitle: Text(
+                    'Wipes local device copy after ensuring backup completes.',
+                    style: AppTheme.bodyStyle(
+                      size: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  onTap: () => _signOut(context, ref),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 20),
           _SectionLabel('GENERAL'),
           _SettingsGroupCard(
             children: [
@@ -359,6 +434,84 @@ class SettingsScreen extends ConsumerWidget {
         const SnackBar(content: Text('All local data has been reset.')),
       );
       context.go('/home');
+    }
+  }
+
+  Future<void> _signInGoogle(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await CloudSyncService.instance.signInWithGoogle(
+        ref.read(appDatabaseProvider),
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Signed in and synced cleanly.')),
+      );
+    } on FirebaseNotConfiguredException catch (e) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Firebase Setup Needed'),
+          content: Text(e.toString()),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Sign-in failed: $e')));
+    }
+  }
+
+  Future<void> _backupNow(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await CloudSyncService.instance.syncNow(ref.read(appDatabaseProvider));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Cloud backup completed.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Sync failed: $e')));
+    }
+  }
+
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'Pending changes will be synced first. Once verified, local data on this device will reset to a fresh Guest profile.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await CloudSyncService.instance.signOut(ref.read(appDatabaseProvider));
+      if (context.mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Signed out and returned to Guest mode.')),
+        );
+        context.go('/home');
+      }
+    } on SyncBlockedSignOutException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Sign out error: $e')));
     }
   }
 }
