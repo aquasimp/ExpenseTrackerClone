@@ -41,3 +41,8 @@
    - Sign out checks `pending_changes`, forces sync first (blocking sign-out if offline/sync fails), signs out Firebase + Google, and wipes local Drift data back to a clean Guest state.
 3. **Root-Navigator Modals Inside Shell Routes**:
    - Passed `useRootNavigator: true` for modal bottom sheets triggered inside `StatefulShellRoute` tabs (`ExportSheet`, `PayCreditCardBillSheet`, `AddEditAccountSheet`) so sheets always render above the bottom navigation bar and center FAB.
+
+## Release 4 Decisions
+1. **Lean Google Drive `appDataFolder` Integration**:
+   - Used `google_sign_in 7.2.0`'s `authorizationClient.authorizationHeaders(['https://www.googleapis.com/auth/drive.appdata'], promptIfNecessary: true)` paired directly with Dart's built-in `HttpClient` against Google Drive REST v3 (`/drive/v3/files` & `/upload/drive/v3/files`) — keeping the app lean without adding extra `googleapis` dependencies.
+   - Manual **"Backup to Google Drive"** exports all 9 database collections and user preferences as a versioned JSON snapshot (`gist_money_backup.json` in `appDataFolder`). Manual **"Restore from Google Drive"** merges records with `resolveLwwMerge` (`updatedAt` last-write-wins) so newer local data is preserved.

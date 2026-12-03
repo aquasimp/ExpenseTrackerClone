@@ -5,6 +5,7 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/providers/release2_providers.dart';
 import 'package:gist_money/data/services/cloud_sync_service.dart';
+import 'package:gist_money/data/services/drive_backup_service.dart';
 import 'package:gist_money/data/services/notification_service.dart';
 import 'package:gist_money/shared/widgets/export_sheet.dart';
 import 'package:go_router/go_router.dart';
@@ -330,6 +331,23 @@ class SettingsScreen extends ConsumerWidget {
                   txns: txns,
                 ),
               ),
+              const Divider(height: 1),
+              _SettingsRow(
+                icon: Icons.add_to_drive_rounded,
+                title: 'Backup to Google Drive',
+                trailing: settings['last_drive_backup_at'] != null
+                    ? DateFormatter.formatLastSynced(
+                        int.tryParse(settings['last_drive_backup_at']!) ?? 0,
+                      )
+                    : null,
+                onTap: () => _backupToDrive(context, ref),
+              ),
+              const Divider(height: 1),
+              _SettingsRow(
+                icon: Icons.cloud_download_outlined,
+                title: 'Restore from Google Drive',
+                onTap: () => _restoreFromDrive(context, ref),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -512,6 +530,113 @@ class SettingsScreen extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Sign out error: $e')));
+    }
+  }
+
+  Future<void> _backupToDrive(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Backing up snapshot to Google Drive (appDataFolder)...'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+    try {
+      final meta = await DriveBackupService.instance.backupToDrive(
+        ref.read(appDatabaseProvider),
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Saved ${meta.name} to Google Drive (${meta.sizeBytes ?? 0} bytes).',
+          ),
+        ),
+      );
+    } on FirebaseNotConfiguredException catch (e) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Google Setup Needed'),
+          content: Text(e.toString()),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Google Drive backup failed: $e')),
+      );
+    }
+  }
+
+  Future<void> _restoreFromDrive(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final latest = await DriveBackupService.instance.findLatestDriveBackup();
+      if (latest == null) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('No Gist Money backup found in Google Drive appDataFolder.'),
+          ),
+        );
+        return;
+      }
+      if (!context.mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Restore from Google Drive?'),
+          content: Text(
+            'Found ${latest.name}'
+            '${latest.modifiedTimeIso != null ? ' (updated ${latest.modifiedTimeIso})' : ''}. '
+            'Restoring merges records using last-write-wins without deleting newer local edits.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Restore'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      final applied = await DriveBackupService.instance.restoreLatestFromDrive(
+        ref.read(appDatabaseProvider),
+        latest.fileId,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Restored $applied record updates from Google Drive.'),
+        ),
+      );
+    } on FirebaseNotConfiguredException catch (e) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Google Setup Needed'),
+          content: Text(e.toString()),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Google Drive restore failed: $e')),
+      );
     }
   }
 }
