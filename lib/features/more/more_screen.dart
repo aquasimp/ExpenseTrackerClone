@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/core/theme/app_colors.dart';
 import 'package:gist_money/core/theme/app_theme.dart';
@@ -7,8 +6,6 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/services/cloud_sync_service.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -334,7 +331,7 @@ class MoreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // More options list card matching SS1
+            // More options list card
             Container(
               decoration: BoxDecoration(
                 color: AppColors.cardBg,
@@ -350,27 +347,9 @@ class MoreScreen extends ConsumerWidget {
                   ),
                   _rowDivider(),
                   _MoreOptionRow(
-                    icon: Icons.campaign_outlined,
-                    label: 'Invite a friend',
-                    onTap: _inviteFriend,
-                  ),
-                  _rowDivider(),
-                  _MoreOptionRow(
-                    icon: Icons.star_outline_rounded,
-                    label: 'Rate app',
-                    onTap: () => _rateApp(context),
-                  ),
-                  _rowDivider(),
-                  _MoreOptionRow(
-                    icon: Icons.chat_outlined,
-                    label: 'Query/feedback',
-                    onTap: () => _sendFeedback(context),
-                  ),
-                  _rowDivider(),
-                  _MoreOptionRow(
-                    icon: Icons.help_outline_rounded,
-                    label: 'FAQs',
-                    onTap: () => context.push('/faqs'),
+                    icon: Icons.notifications_none_rounded,
+                    label: 'Notifications & alerts',
+                    onTap: () => context.push('/notifications'),
                   ),
                   _rowDivider(),
                   _MoreOptionRow(
@@ -454,53 +433,6 @@ class MoreScreen extends ConsumerWidget {
       messenger.showSnackBar(
         SnackBar(content: Text('Backup failed: $e')),
       );
-    }
-  }
-
-  Future<void> _inviteFriend() async {
-    await SharePlus.instance.share(
-      ShareParams(
-        text:
-            'Track your daily expenses, budgets, and accounts effortlessly with Gist Money!',
-      ),
-    );
-  }
-
-  Future<void> _rateApp(BuildContext context) async {
-    final marketUri = Uri.parse('market://details?id=com.gistmoney.gist_money');
-    final webUri = Uri.parse(
-      'https://play.google.com/store/apps/details?id=com.gistmoney.gist_money',
-    );
-    if (await canLaunchUrl(marketUri)) {
-      await launchUrl(marketUri, mode: LaunchMode.externalApplication);
-    } else if (await canLaunchUrl(webUri)) {
-      await launchUrl(webUri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Play Store listing opens once published.')),
-      );
-    }
-  }
-
-  Future<void> _sendFeedback(BuildContext context) async {
-    final mailUri = Uri(
-      scheme: 'mailto',
-      path: 'support@gistmoney.app',
-      queryParameters: {'subject': 'Gist Money Feedback'},
-    );
-    if (await canLaunchUrl(mailUri)) {
-      await launchUrl(mailUri);
-    } else {
-      await Clipboard.setData(
-        const ClipboardData(text: 'support@gistmoney.app'),
-      );
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Copied support email: support@gistmoney.app'),
-          ),
-        );
-      }
     }
   }
 }

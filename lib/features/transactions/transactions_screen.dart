@@ -11,7 +11,9 @@ import 'package:gist_money/shared/widgets/transaction_list_tile.dart';
 import 'package:go_router/go_router.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen({super.key, this.focusSearch = false});
+
+  final bool focusSearch;
 
   @override
   ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -19,14 +21,26 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
   String _search = '';
   String _typeFilter = 'all'; // all | expense | income | transfer
   String? _accountFilter;
   String? _categoryFilter;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.focusSearch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocus.requestFocus();
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -104,6 +118,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
               controller: _searchCtrl,
+              focusNode: _searchFocus,
               onChanged: (v) => setState(() => _search = v.trim()),
               decoration: InputDecoration(
                 hintText: 'Search transactions',

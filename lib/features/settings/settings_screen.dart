@@ -243,20 +243,61 @@ class SettingsScreen extends ConsumerWidget {
           _SectionLabel('NOTIFICATIONS & REMINDERS'),
           _SettingsGroupCard(
             children: [
+              _SettingsRow(
+                icon: Icons.notifications_none_rounded,
+                title: 'Personalised Alerts Center',
+                trailing: 'Open',
+                onTap: () => context.push('/notifications'),
+              ),
+              const Divider(height: 1),
+              SwitchListTile.adaptive(
+                secondary: const Icon(Icons.alarm_rounded),
+                title: const Text('Daily Expense Reminder'),
+                subtitle: Text(
+                  settings['notify_daily_reminder'] == 'true'
+                      ? 'Active at ${settings['notify_daily_time'] ?? '20:30'}'
+                      : 'Off',
+                  style: AppTheme.bodyStyle(
+                    size: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                value: settings['notify_daily_reminder'] == 'true',
+                onChanged: (v) async {
+                  if (v) {
+                    await NotificationService.instance
+                        .ensurePermissionForToggle(true);
+                  }
+                  await db.setSetting(
+                    'notify_daily_reminder',
+                    v ? 'true' : 'false',
+                  );
+                  await db.setSetting('alerts_configured', 'true');
+                  await NotificationService.instance
+                      .syncDailyAndWeeklyReminders(db);
+                },
+              ),
+              const Divider(height: 1),
               SwitchListTile.adaptive(
                 secondary: const Icon(Icons.pie_chart_outline_rounded),
                 title: const Text('Budget Alerts (80% & 100%)'),
                 value: notifyBudgets,
-                onChanged: (v) =>
-                    db.setSetting('notify_budgets', v ? 'true' : 'false'),
+                onChanged: (v) async {
+                  await NotificationService.instance.ensurePermissionForToggle(v);
+                  await db.setSetting('notify_budgets', v ? 'true' : 'false');
+                  await db.setSetting('alerts_configured', 'true');
+                },
               ),
               const Divider(height: 1),
               SwitchListTile.adaptive(
                 secondary: const Icon(Icons.event_repeat_rounded),
                 title: const Text('Scheduled Transactions'),
                 value: notifyScheduled,
-                onChanged: (v) =>
-                    db.setSetting('notify_scheduled', v ? 'true' : 'false'),
+                onChanged: (v) async {
+                  await NotificationService.instance.ensurePermissionForToggle(v);
+                  await db.setSetting('notify_scheduled', v ? 'true' : 'false');
+                  await db.setSetting('alerts_configured', 'true');
+                },
               ),
               const Divider(height: 1),
               SwitchListTile.adaptive(
@@ -270,16 +311,22 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 value: notifyCcBills,
-                onChanged: (v) =>
-                    db.setSetting('notify_cc_bills', v ? 'true' : 'false'),
+                onChanged: (v) async {
+                  await NotificationService.instance.ensurePermissionForToggle(v);
+                  await db.setSetting('notify_cc_bills', v ? 'true' : 'false');
+                  await db.setSetting('alerts_configured', 'true');
+                },
               ),
               const Divider(height: 1),
               SwitchListTile.adaptive(
                 secondary: const Icon(Icons.handshake_outlined),
-                title: const Text('Lending Due Reminders'),
+                title: const Text('Lending Due & Overdue Alerts'),
                 value: notifyLending,
-                onChanged: (v) =>
-                    db.setSetting('notify_lending', v ? 'true' : 'false'),
+                onChanged: (v) async {
+                  await NotificationService.instance.ensurePermissionForToggle(v);
+                  await db.setSetting('notify_lending', v ? 'true' : 'false');
+                  await db.setSetting('alerts_configured', 'true');
+                },
               ),
               const Divider(height: 1),
               _SettingsRow(

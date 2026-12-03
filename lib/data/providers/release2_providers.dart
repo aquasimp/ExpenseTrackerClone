@@ -236,3 +236,131 @@ AdvancedAnalyticsData computeAdvancedAnalytics({
     prevCumulativeExpensePaise: prevCumulative,
   );
 }
+
+class AccountModeTotal {
+  const AccountModeTotal({
+    required this.account,
+    required this.totalPaise,
+    required this.transactionCount,
+  });
+
+  final Account account;
+  final int totalPaise;
+  final int transactionCount;
+}
+
+class PeriodStatsAndPaymentModes {
+  const PeriodStatsAndPaymentModes({
+    required this.effectiveDays,
+    required this.avgSpendingPerDayPaise,
+    required this.avgSpendingPerTxnPaise,
+    required this.avgIncomePerDayPaise,
+    required this.avgIncomePerTxnPaise,
+    required this.spendingByAccount,
+    required this.incomeByAccount,
+    required this.transfersByAccount,
+  });
+
+  final int effectiveDays;
+  final int avgSpendingPerDayPaise;
+  final int avgSpendingPerTxnPaise;
+  final int avgIncomePerDayPaise;
+  final int avgIncomePerTxnPaise;
+  final List<AccountModeTotal> spendingByAccount;
+  final List<AccountModeTotal> incomeByAccount;
+  final List<AccountModeTotal> transfersByAccount;
+}
+
+PeriodStatsAndPaymentModes computePeriodStatsAndPaymentModes({
+  required List<Transaction> periodTxns,
+  required Map<String, Account> accountMap,
+  required DateTime start,
+  required DateTime end,
+  DateTime? nowOverride,
+}) {
+  final now = nowOverride ?? DateTime.now();
+  final startDay = DateTime(start.year, start.month, start.day);
+  final endDay = DateTime(end.year, end.month, end.day);
+  final totalDays = math.max(1, endDay.difference(startDay).inDays);
+
+  final int effectiveDays;
+  if (!now.isBefore(start) && now.isBefore(end)) {
+    final today = DateTime(now.year, now.month, now.day);
+    effectiveDays = (today.difference(startDay).inDays + 1).clamp(1, totalDays);
+  } else {
+    effectiveDays = totalDays;
+  }
+
+  var totalSpending = 0;
+  var expenseCount = 0;
+  var totalIncome = 0;
+  var incomeCount = 0;
+
+  final spendMap = <String, int>{};
+  final spendCount = <String, int>{};
+  final incomeMap = <String, int>{};
+  final incomeAccCount = <String, int>{};
+  final transferMap = <String, int>{};
+  final transferCount = <String, int>{};
+
+  for (final t in periodTxns) {
+    switch (t.type) {
+      case 'expense':
+        totalSpending += t.amountPaise;
+        expenseCount++;
+        spendMap[t.accountId] = (spendMap[t.accountId] ?? 0) + t.amountPaise;
+        spendCount[t.accountId] = (spendCount[t.accountId] ?? 0) + 1;
+      case 'income':
+        totalIncome += t.amountPaise;
+        incomeCount++;
+        incomeMap[t.accountId] = (incomeMap[t.accountId] ?? 0) + t.amountPaise;
+        incomeAccCount[t.accountId] = (incomeAccCount[t.accountId] ?? 0) + 1;
+      case 'transfer':
+        transferMap[t.accountId] =
+            (transferMap[t.accountId] ?? 0) + t.amountPaise;
+        transferCount[t.accountId] = (transferCount[t.accountId] ?? 0) + 1;
+    }
+  }
+
+  List<AccountModeTotal> buildList(
+    Map<String, int> totals,
+    Map<String, int> counts,
+  ) {
+    final fallbackAccount = Account(
+      id: '_unknown',
+      name: 'Other Account',
+      type: 'cash',
+      openingBalancePaise: 0,
+      colorHex: 0xFF9EA2AA,
+      creditLimitPaise: null,
+      statementDay: null,
+      paymentDueDay: null,
+      billReminderEnabled: false,
+      sortOrder: 99,
+      createdAt: 0,
+      updatedAt: 0,
+      deletedAt: null,
+    );
+    return totals.entries.map((e) {
+      return AccountModeTotal(
+        account: accountMap[e.key] ?? fallbackAccount,
+        totalPaise: e.value,
+        transactionCount: counts[e.key] ?? 0,
+      );
+    }).toList()
+      ..sort((a, b) => b.totalPaise.compareTo(a.totalPaise));
+  }
+
+  return PeriodStatsAndPaymentModes(
+    effectiveDays: effectiveDays,
+    avgSpendingPerDayPaise: (totalSpending / effectiveDays).round(),
+    avgSpendingPerTxnPaise:
+        expenseCount > 0 ? (totalSpending / expenseCount).round() : 0,
+    avgIncomePerDayPaise: (totalIncome / effectiveDays).round(),
+    avgIncomePerTxnPaise:
+        incomeCount > 0 ? (totalIncome / incomeCount).round() : 0,
+    spendingByAccount: buildList(spendMap, spendCount),
+    incomeByAccount: buildList(incomeMap, incomeAccCount),
+    transfersByAccount: buildList(transferMap, transferCount),
+  );
+}

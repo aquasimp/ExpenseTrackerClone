@@ -67,11 +67,15 @@ class _ImportTransactionsScreenState
                     ),
                   ),
                   const SizedBox(width: 14),
-                  Text(
-                    'Import transactions',
-                    style: AppTheme.titleStyle(
-                      size: 21,
-                      weight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      'Import transactions',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.titleStyle(
+                        size: 21,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

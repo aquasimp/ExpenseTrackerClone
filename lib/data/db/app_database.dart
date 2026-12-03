@@ -418,6 +418,12 @@ class AppDatabase extends _$AppDatabase {
         AppSettingsCompanion.insert(key: 'notify_scheduled', value: 'true'),
         AppSettingsCompanion.insert(key: 'notify_cc_bills', value: 'true'),
         AppSettingsCompanion.insert(key: 'notify_lending', value: 'true'),
+        AppSettingsCompanion.insert(
+            key: 'notify_daily_reminder', value: 'false'),
+        AppSettingsCompanion.insert(key: 'notify_daily_time', value: '20:30'),
+        AppSettingsCompanion.insert(key: 'notify_weekly_digest', value: 'false'),
+        AppSettingsCompanion.insert(key: 'alerts_configured', value: 'false'),
+        AppSettingsCompanion.insert(key: 'cash_flow_visible', value: 'true'),
       ]);
     });
   }

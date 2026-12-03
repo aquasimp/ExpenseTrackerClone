@@ -9,8 +9,8 @@ import 'package:gist_money/features/home/home_screen.dart';
 import 'package:gist_money/features/import_export/import_transactions_screen.dart';
 import 'package:gist_money/features/lending/lending_screen.dart';
 import 'package:gist_money/features/more/about_screen.dart';
-import 'package:gist_money/features/more/faqs_screen.dart';
 import 'package:gist_money/features/more/more_screen.dart';
+import 'package:gist_money/features/notifications/notifications_screen.dart';
 import 'package:gist_money/features/scheduled/scheduled_txns_screen.dart';
 import 'package:gist_money/features/security/privacy_security_screen.dart';
 import 'package:gist_money/features/settings/settings_screen.dart';
@@ -86,7 +86,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/transactions',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const TransactionsScreen(),
+        builder: (context, state) {
+          final focusSearch = state.uri.queryParameters['focus'] == '1';
+          return TransactionsScreen(focusSearch: focusSearch);
+        },
       ),
       GoRoute(
         path: '/account/:id',
@@ -110,9 +113,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ImportTransactionsScreen(),
       ),
       GoRoute(
-        path: '/faqs',
+        path: '/notifications',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const FaqsScreen(),
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/about',

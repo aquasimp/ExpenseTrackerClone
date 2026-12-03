@@ -789,6 +789,7 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
       reminderEnabled: _reminderEnabled,
       isActive: widget.existing?.isActive ?? true,
     );
+    await AutomationService.runAllChecks(db);
     if (mounted) Navigator.pop(context);
   }
 }

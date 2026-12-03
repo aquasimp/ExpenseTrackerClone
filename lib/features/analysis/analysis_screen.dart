@@ -10,6 +10,8 @@ import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/providers/release2_providers.dart';
+import 'package:gist_money/features/analysis/analysis_sections.dart';
+import 'package:gist_money/features/home/home_dashboard_sections.dart';
 import 'package:gist_money/shared/widgets/category_icon_badge.dart';
 import 'package:gist_money/shared/widgets/donut_chart_painter.dart';
 import 'package:gist_money/shared/widgets/empty_illustrations.dart';
@@ -139,9 +141,14 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         ref.watch(transactionsStreamProvider).asData?.value ?? const [];
     final categories =
         ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final accounts =
+        ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final budgets =
+        ref.watch(budgetsStreamProvider).asData?.value ?? const [];
     final tags = ref.watch(tagsStreamProvider).asData?.value ?? const [];
 
     final catMap = {for (final c in categories) c.id: c};
+    final accMap = {for (final a in accounts) a.id: a};
     final tagMap = {for (final t in tags) t.id: t};
 
     final range = _currentRange();
@@ -167,6 +174,20 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       prevEnd: prevRange.end,
       byMonthBuckets: _mode == AnalysisPeriodMode.year,
     );
+
+    final statsAndModes = computePeriodStatsAndPaymentModes(
+      periodTxns: periodTxns,
+      accountMap: accMap,
+      start: range.start,
+      end: range.end,
+    );
+
+    final periodNoun = switch (_mode) {
+      AnalysisPeriodMode.week => 'Week',
+      AnalysisPeriodMode.month => 'Month',
+      AnalysisPeriodMode.year => 'Year',
+      AnalysisPeriodMode.custom => 'Period',
+    };
 
     final tagTotals = _computeTagTotals(periodTxns, tagMap);
     final topPad = MediaQuery.viewPaddingOf(context).top;
@@ -311,48 +332,52 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 118),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  // Income / Expense / Net summary card
-                  _IncomeExpenseNetCard(
+                  // SPENDING / INCOME / Net Balance summary card matching reference SS2
+                  CashFlowSummaryCard(
+                    showHeaderRow: false,
+                    spendingPaise: summary.expensePaise,
                     incomePaise: summary.incomePaise,
-                    expensePaise: summary.expensePaise,
                     netPaise: summary.netPaise,
                     currencySymbol: currencySymbol,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 22),
 
-                  // Release 2: Total Spending Cumulative + Prediction Line Chart
-                  _TotalSpendingChartCard(
-                    analytics: analytics,
-                    totalSpentPaise: summary.expensePaise,
-                    periodTitle: range.title,
-                    compareLabel: prevRange.label,
-                    compareWithPrev: _compareWithPrev,
-                    isPeriodOngoing: DateTime.now().isBefore(range.end),
+                  // Budget status / Setup prompt matching reference SS2
+                  AnalysisBudgetSection(
+                    monthDate: DateTime(range.start.year, range.start.month, 1),
+                    budgets: budgets,
+                    monthTxns: txns,
                     currencySymbol: currencySymbol,
+                    periodNoun: periodNoun,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 22),
 
-                  // Release 2: Day-wise (or Month-wise) Bar Chart + Average line
-                  _PeriodSpendingBarCard(
-                    analytics: analytics,
-                    title: _mode == AnalysisPeriodMode.year
-                        ? 'Month-wise spending'
-                        : 'Day-wise spending',
-                    compareWithPrev: _compareWithPrev,
-                    compareLabel: prevRange.label,
-                    currencySymbol: currencySymbol,
+                  // Categories section matching reference SS2
+                  Text(
+                    'Categories',
+                    style: AppTheme.titleStyle(
+                      size: 19,
+                      weight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-
-                  // Release 2: Compare with previous period toggle switch
-                  _CompareToggleCard(
-                    label: 'Compare with ${prevRange.label}',
-                    value: _compareWithPrev,
-                    onChanged: (v) => setState(() => _compareWithPrev = v),
-                  ),
-                  const SizedBox(height: 16),
-
-                  if (summary.categorySlices.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  if (summary.categorySlices.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardBg,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Text(
+                        'No category expenses recorded in this period.',
+                        style: AppTheme.bodyStyle(
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    )
+                  else ...[
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -398,9 +423,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // Ranked category breakdown card
+                    const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -432,9 +455,59 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 22),
+
+                  // Financial Trends section (unlocked, zero paywall)
+                  Text(
+                    'Financial Trends',
+                    style: AppTheme.titleStyle(
+                      size: 19,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _TotalSpendingChartCard(
+                    analytics: analytics,
+                    totalSpentPaise: summary.expensePaise,
+                    periodTitle: range.title,
+                    compareLabel: prevRange.label,
+                    compareWithPrev: _compareWithPrev,
+                    isPeriodOngoing: DateTime.now().isBefore(range.end),
+                    currencySymbol: currencySymbol,
+                  ),
+                  const SizedBox(height: 14),
+                  _PeriodSpendingBarCard(
+                    analytics: analytics,
+                    title: _mode == AnalysisPeriodMode.year
+                        ? 'Month-wise spending'
+                        : 'Day-wise spending',
+                    compareWithPrev: _compareWithPrev,
+                    compareLabel: prevRange.label,
+                    currencySymbol: currencySymbol,
+                  ),
+                  const SizedBox(height: 12),
+                  _CompareToggleCard(
+                    label: 'Compare with ${prevRange.label}',
+                    value: _compareWithPrev,
+                    onChanged: (v) => setState(() => _compareWithPrev = v),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Payment modes card matching reference SS1 & SS5
+                  AnalysisPaymentModesSection(
+                    stats: statsAndModes,
+                    currencySymbol: currencySymbol,
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Stats (Average Spending & Average Income) matching reference SS1 & SS5
+                  AnalysisStatsSection(
+                    stats: statsAndModes,
+                    currencySymbol: currencySymbol,
+                  ),
 
                   if (tagTotals.isNotEmpty) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 22),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -610,74 +683,6 @@ class _PeriodModeBar extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IncomeExpenseNetCard extends StatelessWidget {
-  const _IncomeExpenseNetCard({
-    required this.incomePaise,
-    required this.expensePaise,
-    required this.netPaise,
-    required this.currencySymbol,
-  });
-
-  final int incomePaise;
-  final int expensePaise;
-  final int netPaise;
-  final String currencySymbol;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      decoration: BoxDecoration(
-        color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          _col('Income', incomePaise, AppColors.income),
-          Container(width: 1, height: 34, color: AppColors.cardBorder),
-          _col('Expense', expensePaise, AppColors.expense),
-          Container(width: 1, height: 34, color: AppColors.cardBorder),
-          _col(
-            'Net',
-            netPaise,
-            netPaise >= 0 ? AppColors.income : AppColors.expense,
-            showPlus: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _col(String label, int amount, Color color, {bool showPlus = false}) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            MoneyFormatter.format(
-              amount,
-              symbol: currencySymbol,
-              showPlusSign: showPlus,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.amountStyle(
-              size: 15,
-              weight: FontWeight.w700,
-              color: color,
-            ),
-          ),
         ],
       ),
     );

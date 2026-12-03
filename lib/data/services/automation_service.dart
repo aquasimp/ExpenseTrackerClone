@@ -32,6 +32,26 @@ void gistWorkmanagerDispatcher() {
   });
 }
 
+enum AlertSeverity { info, warning, urgent }
+
+class InAppAlertItem {
+  const InAppAlertItem({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.route,
+    required this.severity,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String badge;
+  final String route;
+  final AlertSeverity severity;
+}
+
 abstract final class AutomationService {
   static Future<void> registerBackgroundSchedule() async {
     await Workmanager().initialize(gistWorkmanagerDispatcher);
@@ -45,9 +65,40 @@ abstract final class AutomationService {
 
   static Future<void> runAllChecks(AppDatabase db) async {
     await processDueScheduledTransactions(db);
+    await checkUpcomingScheduledReminders(db);
     await evaluateBudgetsForMonth(db, DateTime.now());
     await checkCreditCardBillReminders(db);
     await checkLendingDueReminders(db);
+  }
+
+  /// Sends a heads-up notification for scheduled transactions due in the next 24h.
+  static Future<void> checkUpcomingScheduledReminders(AppDatabase db) async {
+    final notifyEnabled = (await db.getSetting('notify_scheduled')) != 'false';
+    if (!notifyEnabled) return;
+
+    final symbol = (await db.getSetting('currency_symbol')) ?? '₹';
+    final rules = await db.getActiveScheduledTxns();
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final tomorrowMs = nowMs + const Duration(hours: 24).inMilliseconds;
+
+    for (final rule in rules) {
+      if (!rule.isActive || !rule.reminderEnabled) continue;
+      if (rule.nextRunMs <= nowMs || rule.nextRunMs > tomorrowMs) continue;
+
+      final key = 'sched_pre_${rule.id}_${rule.nextRunMs}';
+      if ((await db.getSetting(key)) == '1') continue;
+
+      await db.setSetting(key, '1');
+      final dt = DateTime.fromMillisecondsSinceEpoch(rule.nextRunMs);
+      await NotificationService.instance.show(
+        id: (rule.id.hashCode ^ 0x45) & 0x7FFFFFFF,
+        channelId: NotificationChannels.scheduledId,
+        channelName: 'Scheduled Transactions',
+        title: 'Upcoming ${rule.type}: ${rule.title}',
+        body:
+            '${MoneyFormatter.format(rule.amountPaise, symbol: symbol)} scheduled for ${DateFormatter.formatDate(dt)}.',
+      );
+    }
   }
 
   static DateTime computeNextRun(DateTime current, String frequency, int interval) {
@@ -339,14 +390,17 @@ abstract final class AutomationService {
     );
   }
 
-  /// Checks pending/partial lending records with due dates today or tomorrow.
-  static Future<void> checkLendingDueReminders(AppDatabase db) async {
+  /// Checks pending/partial lending records with due dates today, tomorrow, or overdue.
+  static Future<void> checkLendingDueReminders(
+    AppDatabase db, {
+    DateTime? nowOverride,
+  }) async {
     final notifyEnabled = (await db.getSetting('notify_lending')) != 'false';
     if (!notifyEnabled) return;
 
     final symbol = (await db.getSetting('currency_symbol')) ?? '₹';
     final items = await db.getActiveLendings();
-    final now = DateTime.now();
+    final now = nowOverride ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
     for (final l in items) {
@@ -356,7 +410,7 @@ abstract final class AutomationService {
       final dueDt = DateTime.fromMillisecondsSinceEpoch(l.dueDateMs!);
       final dueDay = DateTime(dueDt.year, dueDt.month, dueDt.day);
       final diffDays = dueDay.difference(today).inDays;
-      if (diffDays != 0 && diffDays != 1) continue;
+      if (diffDays > 1) continue;
 
       final remaining = (l.amountPaise - l.paidPaise).clamp(0, 1 << 60);
       if (remaining <= 0) continue;
@@ -369,7 +423,11 @@ abstract final class AutomationService {
       final action = l.direction == 'lent'
           ? 'Collect from ${l.personName}'
           : 'Pay ${l.personName}';
-      final dueTxt = diffDays == 0 ? 'due today' : 'due tomorrow';
+      final dueTxt = diffDays < 0
+          ? 'overdue by ${diffDays.abs()}d'
+          : diffDays == 0
+              ? 'due today'
+              : 'due tomorrow';
       await NotificationService.instance.show(
         id: l.id.hashCode & 0x7FFFFFFF,
         channelId: NotificationChannels.lendingId,
@@ -379,5 +437,161 @@ abstract final class AutomationService {
             'Remaining: ${MoneyFormatter.format(remaining, symbol: symbol)}.',
       );
     }
+  }
+
+  /// Computes live actionable financial alerts for the in-app Alerts & Reminders view.
+  static Future<List<InAppAlertItem>> computeActiveAlerts(
+    AppDatabase db, {
+    DateTime? nowOverride,
+  }) async {
+    final alerts = <InAppAlertItem>[];
+    final now = nowOverride ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final symbol = (await db.getSetting('currency_symbol')) ?? '₹';
+    final monthKey =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}';
+
+    final budgets = await db.getActiveBudgets();
+    final txns = await db.getActiveTransactions();
+    final cats = await db.getActiveCategories();
+    final accounts = await db.getActiveAccounts();
+    final scheduled = await db.getActiveScheduledTxns();
+    final lendings = await db.getActiveLendings();
+    final catMap = {for (final c in cats) c.id: c};
+
+    // 1. Budget threshold warnings (80% & 100%)
+    final monthStartMs = DateTime(now.year, now.month, 1).millisecondsSinceEpoch;
+    final monthEndMs = DateTime(now.year, now.month + 1, 1).millisecondsSinceEpoch;
+    var overallSpent = 0;
+    final spentByCat = <String, int>{};
+    final deltas = <String, int>{};
+
+    for (final t in txns) {
+      if (t.type == 'expense') {
+        deltas[t.accountId] = (deltas[t.accountId] ?? 0) - t.amountPaise;
+        if (t.dateTimeMs >= monthStartMs && t.dateTimeMs < monthEndMs) {
+          overallSpent += t.amountPaise;
+          if (t.categoryId != null) {
+            spentByCat[t.categoryId!] =
+                (spentByCat[t.categoryId!] ?? 0) + t.amountPaise;
+          }
+        }
+      } else if (t.type == 'income') {
+        deltas[t.accountId] = (deltas[t.accountId] ?? 0) + t.amountPaise;
+      } else if (t.type == 'transfer') {
+        deltas[t.accountId] = (deltas[t.accountId] ?? 0) - t.amountPaise;
+        if (t.toAccountId != null) {
+          deltas[t.toAccountId!] = (deltas[t.toAccountId!] ?? 0) + t.amountPaise;
+        }
+      }
+    }
+
+    for (final b in budgets) {
+      if (b.monthKey != 'recurring' && b.monthKey != monthKey) continue;
+      if (b.limitPaise <= 0) continue;
+      final spent =
+          b.categoryId == null ? overallSpent : (spentByCat[b.categoryId!] ?? 0);
+      final pct = (spent * 100) / b.limitPaise;
+      if (pct >= 80) {
+        final label = b.categoryId == null
+            ? 'Monthly Budget'
+            : (catMap[b.categoryId!]?.name ?? 'Category Budget');
+        alerts.add(
+          InAppAlertItem(
+            id: 'budget_${b.id}',
+            title: pct >= 100
+                ? '$label exceeded (${pct.round()}%)'
+                : '$label at ${pct.round()}%',
+            subtitle:
+                '${MoneyFormatter.format(spent, symbol: symbol)} of ${MoneyFormatter.format(b.limitPaise, symbol: symbol)} spent',
+            badge: pct >= 100 ? 'Limit Reached' : '80% Alert',
+            route: '/budgets',
+            severity: pct >= 100 ? AlertSeverity.urgent : AlertSeverity.warning,
+          ),
+        );
+      }
+    }
+
+    // 2. Credit card due within 7 days
+    for (final card in accounts) {
+      if (card.type != 'credit_card' ||
+          !card.billReminderEnabled ||
+          card.paymentDueDay == null) {
+        continue;
+      }
+      final balance = card.openingBalancePaise + (deltas[card.id] ?? 0);
+      final outstanding = (-balance).clamp(0, 1 << 60);
+      if (outstanding <= 0) continue;
+      final dueDate = nextDueDateForDay(today, card.paymentDueDay!);
+      final daysUntil = dueDate.difference(today).inDays;
+      if (daysUntil <= 7) {
+        alerts.add(
+          InAppAlertItem(
+            id: 'cc_${card.id}',
+            title: daysUntil == 0
+                ? '${card.name} bill due today'
+                : '${card.name} bill due in $daysUntil day${daysUntil == 1 ? '' : 's'}',
+            subtitle:
+                'Outstanding: ${MoneyFormatter.format(outstanding, symbol: symbol)} · Due ${DateFormatter.formatDate(dueDate)}',
+            badge: daysUntil <= 3 ? 'Due Soon' : 'Upcoming Bill',
+            route: '/account/${card.id}',
+            severity:
+                daysUntil <= 1 ? AlertSeverity.urgent : AlertSeverity.warning,
+          ),
+        );
+      }
+    }
+
+    // 3. Lending / Borrowing overdue or due within 3 days
+    for (final l in lendings) {
+      if (l.status == 'settled' || l.dueDateMs == null) continue;
+      final remaining = (l.amountPaise - l.paidPaise).clamp(0, 1 << 60);
+      if (remaining <= 0) continue;
+      final dueDt = DateTime.fromMillisecondsSinceEpoch(l.dueDateMs!);
+      final dueDay = DateTime(dueDt.year, dueDt.month, dueDt.day);
+      final diffDays = dueDay.difference(today).inDays;
+      if (diffDays <= 3) {
+        final action = l.direction == 'lent'
+            ? 'Collect from ${l.personName}'
+            : 'Pay ${l.personName}';
+        alerts.add(
+          InAppAlertItem(
+            id: 'lending_${l.id}',
+            title: diffDays < 0
+                ? '$action · ${diffDays.abs()}d overdue'
+                : diffDays == 0
+                    ? '$action · due today'
+                    : '$action · due in ${diffDays}d',
+            subtitle:
+                'Remaining: ${MoneyFormatter.format(remaining, symbol: symbol)}',
+            badge: diffDays < 0 ? 'Overdue' : 'Lending Due',
+            route: '/lending',
+            severity:
+                diffDays <= 0 ? AlertSeverity.urgent : AlertSeverity.warning,
+          ),
+        );
+      }
+    }
+
+    // 4. Scheduled txns due within 48h
+    final horizonMs = now.add(const Duration(hours: 48)).millisecondsSinceEpoch;
+    for (final s in scheduled) {
+      if (!s.isActive || s.nextRunMs > horizonMs) continue;
+      final dt = DateTime.fromMillisecondsSinceEpoch(s.nextRunMs);
+      alerts.add(
+        InAppAlertItem(
+          id: 'sched_${s.id}',
+          title: 'Scheduled ${s.type}: ${s.title}',
+          subtitle:
+              '${MoneyFormatter.format(s.amountPaise, symbol: symbol)} on ${DateFormatter.formatDate(dt)}',
+          badge: 'Upcoming',
+          route: '/scheduled',
+          severity: AlertSeverity.info,
+        ),
+      );
+    }
+
+    alerts.sort((a, b) => b.severity.index.compareTo(a.severity.index));
+    return alerts;
   }
 }

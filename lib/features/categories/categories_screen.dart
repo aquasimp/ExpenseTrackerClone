@@ -311,13 +311,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                         onPressed: () async {
                           final n = nameCtrl.text.trim();
                           if (n.isEmpty) return;
-                          await ref.read(appDatabaseProvider).upsertCategory(
+                          final db = ref.read(appDatabaseProvider);
+                          await db.upsertCategory(
                                 id: category?.id,
                                 name: n,
                                 type: type,
                                 iconKey: iconKey,
                                 colorHex: color.toARGB32(),
                               );
+                          await db.setSetting('categories_customized', 'true');
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                         child: Text(

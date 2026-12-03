@@ -31,6 +31,7 @@ class _GistMoneyAppState extends ConsumerState<GistMoneyApp> {
       await NotificationService.instance.init();
       await AutomationService.registerBackgroundSchedule();
       await AutomationService.runAllChecks(db);
+      await NotificationService.instance.syncDailyAndWeeklyReminders(db);
       final fbOk = await CloudSyncService.instance.ensureFirebaseInitialized();
       if (fbOk && CloudSyncService.instance.currentFirebaseUser != null) {
         unawaited(CloudSyncService.instance.runBackgroundSync(db));

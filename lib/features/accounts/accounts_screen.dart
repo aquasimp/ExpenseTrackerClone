@@ -7,6 +7,7 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/services/automation_service.dart';
 import 'package:go_router/go_router.dart';
 
 class AccountsScreen extends ConsumerWidget {
@@ -968,7 +969,8 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
 
     setState(() => _saving = true);
     try {
-      await ref.read(appDatabaseProvider).upsertAccount(
+      final db = ref.read(appDatabaseProvider);
+      await db.upsertAccount(
             id: widget.account?.id,
             name: name,
             type: _type,
@@ -979,6 +981,9 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
             paymentDueDay: dueDay,
             billReminderEnabled: _type == 'credit_card' ? _billReminder : false,
           );
+      if (_type == 'credit_card' && _billReminder) {
+        await AutomationService.checkCreditCardBillReminders(db);
+      }
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _saving = false);

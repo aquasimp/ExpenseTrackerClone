@@ -6,6 +6,9 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/providers/home_dashboard_providers.dart';
+import 'package:gist_money/data/providers/release2_providers.dart';
+import 'package:gist_money/features/home/home_dashboard_sections.dart';
 import 'package:gist_money/shared/widgets/category_icon_badge.dart';
 import 'package:gist_money/shared/widgets/donut_chart_painter.dart';
 import 'package:gist_money/shared/widgets/transaction_list_tile.dart';
@@ -20,16 +23,24 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _selectedSliceId;
+  CashFlowRange _cashFlowRange = CashFlowRange.thisMonth;
 
   @override
   Widget build(BuildContext context) {
     final profileName = ref.watch(profileNameProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
+    final settings = ref.watch(settingsMapProvider);
     final txnsAsync = ref.watch(transactionsStreamProvider);
     final categories =
         ref.watch(categoriesStreamProvider).asData?.value ?? const [];
     final accounts =
         ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final scheduledRules =
+        ref.watch(scheduledTxnsStreamProvider).asData?.value ?? const [];
+    final firstDow = ref.watch(firstDayOfWeekProvider);
+    final datePattern = ref.watch(dateFormatPatternProvider);
+    final cashFlowVisible = ref.watch(homeCashFlowVisibleProvider);
+    final layout = ref.watch(homeLayoutProvider);
 
     final txns = txnsAsync.asData?.value ?? const [];
     final isLoading = txnsAsync.isLoading && !txnsAsync.hasValue;
@@ -47,6 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   topPad: topPad,
                   greeting: greeting,
                   profileName: profileName,
+                  onSearch: () => context.push('/transactions?focus=1'),
                   onAddExpense: () => context.push('/add-transaction?type=expense'),
                   onImport: () => context.push('/import'),
                 )
@@ -55,13 +67,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   greeting: greeting,
                   profileName: profileName,
                   currencySymbol: currencySymbol,
+                  settings: settings,
                   txns: txns,
                   categories: categories,
                   accounts: accounts,
+                  scheduledRules: scheduledRules,
+                  firstDow: firstDow,
+                  datePattern: datePattern,
+                  cashFlowVisible: cashFlowVisible,
+                  cashFlowRange: _cashFlowRange,
+                  layout: layout,
                   selectedSliceId: _selectedSliceId,
+                  onSelectRange: (r) => setState(() => _cashFlowRange = r),
+                  onToggleCashFlowVisibility: () {
+                    ref.read(appDatabaseProvider).setSetting(
+                          'cash_flow_visible',
+                          cashFlowVisible ? 'false' : 'true',
+                        );
+                  },
+                  onSearch: () => context.push('/transactions?focus=1'),
                   onSelectSlice: (slice) {
                     setState(() => _selectedSliceId = slice?.id);
                   },
+                  onCustomize: () => showCustomizeHomeSheet(context, ref, layout),
                 ),
     );
   }
@@ -71,10 +99,12 @@ class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.greeting,
     required this.profileName,
+    required this.onSearch,
   });
 
   final String greeting;
   final String profileName;
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +131,7 @@ class _HomeHeader extends StatelessWidget {
               Text(
                 greeting,
                 style: AppTheme.bodyStyle(
-                  size: 14.5,
+                  size: 13.5,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -118,6 +148,24 @@ class _HomeHeader extends StatelessWidget {
             ],
           ),
         ),
+        InkWell(
+          onTap: onSearch,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.cardBg,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: const Icon(
+              Icons.search_rounded,
+              color: AppColors.textPrimary,
+              size: 20,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -129,6 +177,7 @@ class _HomeEmptyState extends StatelessWidget {
     required this.topPad,
     required this.greeting,
     required this.profileName,
+    required this.onSearch,
     required this.onAddExpense,
     required this.onImport,
   });
@@ -136,6 +185,7 @@ class _HomeEmptyState extends StatelessWidget {
   final double topPad;
   final String greeting;
   final String profileName;
+  final VoidCallback onSearch;
   final VoidCallback onAddExpense;
   final VoidCallback onImport;
 
@@ -145,7 +195,11 @@ class _HomeEmptyState extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 118),
       child: Column(
         children: [
-          _HomeHeader(greeting: greeting, profileName: profileName),
+          _HomeHeader(
+            greeting: greeting,
+            profileName: profileName,
+            onSearch: onSearch,
+          ),
           const SizedBox(height: 16),
           // Dimmed preview donut card + stacked demo transaction cards with bottom fade
           Stack(
@@ -384,22 +438,44 @@ class _HomePopulatedState extends StatelessWidget {
     required this.greeting,
     required this.profileName,
     required this.currencySymbol,
+    required this.settings,
     required this.txns,
     required this.categories,
     required this.accounts,
+    required this.scheduledRules,
+    required this.firstDow,
+    required this.datePattern,
+    required this.cashFlowVisible,
+    required this.cashFlowRange,
+    required this.layout,
     required this.selectedSliceId,
+    required this.onSelectRange,
+    required this.onToggleCashFlowVisibility,
+    required this.onSearch,
     required this.onSelectSlice,
+    required this.onCustomize,
   });
 
   final double topPad;
   final String greeting;
   final String profileName;
   final String currencySymbol;
+  final Map<String, String> settings;
   final List<Transaction> txns;
   final List<Category> categories;
   final List<Account> accounts;
+  final List<ScheduledTxn> scheduledRules;
+  final int firstDow;
+  final String datePattern;
+  final bool cashFlowVisible;
+  final CashFlowRange cashFlowRange;
+  final List<HomeSectionConfig> layout;
   final String? selectedSliceId;
+  final ValueChanged<CashFlowRange> onSelectRange;
+  final VoidCallback onToggleCashFlowVisibility;
+  final VoidCallback onSearch;
   final ValueChanged<DonutSliceData?> onSelectSlice;
+  final VoidCallback onCustomize;
 
   @override
   Widget build(BuildContext context) {
@@ -410,150 +486,306 @@ class _HomePopulatedState extends StatelessWidget {
     final catMap = {for (final c in categories) c.id: c};
     final accMap = {for (final a in accounts) a.id: a};
 
-    final summary = computePeriodSummary(
+    final cfBounds = resolveCashFlowRange(
+      cashFlowRange,
+      firstDayOfWeek: firstDow,
+      nowOverride: now,
+    );
+    final cfSummary = computePeriodSummary(
+      txns: txns,
+      categoryMap: catMap,
+      start: cfBounds.start,
+      end: cfBounds.end,
+    );
+
+    final monthSummary = computePeriodSummary(
       txns: txns,
       categoryMap: catMap,
       start: monthStart,
       end: monthEnd,
     );
 
-    final slices = _buildDonutSlices(summary.categorySlices);
+    final slices = _buildDonutSlices(monthSummary.categorySlices);
     final selectedSlice = selectedSliceId == null
         ? null
         : slices.where((s) => s.id == selectedSliceId).firstOrNull;
 
-    final recent = txns.take(12).toList(growable: false);
+    final checklist = evaluateMakeItYoursChecklist(
+      settings: settings,
+      categories: categories,
+      accounts: accounts,
+      txns: txns,
+      profileName: profileName,
+    );
 
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 0),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _HomeHeader(greeting: greeting, profileName: profileName),
-                const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.donutCardBg,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: AppColors.cardBorder),
+    final recent = txns.take(6).toList(growable: false);
+    final children = <Widget>[
+      _HomeHeader(
+        greeting: greeting,
+        profileName: profileName,
+        onSearch: onSearch,
+      ),
+    ];
+
+    for (final sec in layout) {
+      if (!sec.visible) continue;
+      final widget = switch (sec.id) {
+        HomeSectionId.cashFlow => CashFlowSummaryCard(
+            spendingPaise: cfSummary.expensePaise,
+            incomePaise: cfSummary.incomePaise,
+            netPaise: cfSummary.netPaise,
+            currencySymbol: currencySymbol,
+            balancesVisible: cashFlowVisible,
+            onToggleVisibility: onToggleCashFlowVisibility,
+            selectedRange: cashFlowRange,
+            onSelectRange: onSelectRange,
+            onTapNetBalance: () => _showNetBalanceBreakdown(context, cfSummary),
+          ),
+        HomeSectionId.makeItYours => MakeItYoursCard(items: checklist),
+        HomeSectionId.categoryDonut => _buildDonutCard(
+            now,
+            monthSummary,
+            slices,
+            selectedSlice,
+          ),
+        HomeSectionId.recentTxns => _buildRecentSection(
+            context,
+            recent,
+            catMap,
+            accMap,
+          ),
+        HomeSectionId.scheduled => HomeScheduledCard(
+            rules: scheduledRules,
+            catMap: catMap,
+            currencySymbol: currencySymbol,
+            datePattern: datePattern,
+          ),
+        HomeSectionId.discover => const HomeDiscoverSection(),
+      };
+      children.add(const SizedBox(height: 18));
+      children.add(widget);
+    }
+
+    children.addAll([
+      const SizedBox(height: 22),
+      Center(
+        child: Material(
+          color: const Color(0xFF232730),
+          shape: const StadiumBorder(
+            side: BorderSide(color: AppColors.cardBorder),
+          ),
+          child: InkWell(
+            onTap: onCustomize,
+            customBorder: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.notes_rounded,
+                    size: 18,
+                    color: AppColors.textPrimary,
                   ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            DateFormatter.formatMonthYear(now),
-                            style: AppTheme.titleStyle(
-                              size: 16,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            selectedSlice != null
-                                ? '${selectedSlice.label}: ${MoneyFormatter.format(selectedSlice.amountPaise, symbol: currencySymbol)}'
-                                : 'Spent: ${MoneyFormatter.format(summary.expensePaise, symbol: currencySymbol)}',
-                            style: AppTheme.amountStyle(
-                              size: 14,
-                              weight: FontWeight.w600,
-                              color: selectedSlice?.color ??
-                                  AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (slices.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 42),
-                          child: Column(
-                            children: [
-                              const Icon(
-                                Icons.pie_chart_outline_rounded,
-                                size: 40,
-                                color: AppColors.textSubtle,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'No expenses in ${DateFormatter.formatMonthYear(now)}',
-                                style: AppTheme.bodyStyle(
-                                  size: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        SpendingDonutChart(
-                          slices: slices,
-                          selectedSliceId: selectedSliceId,
-                          onSelectSlice: onSelectSlice,
-                          centerSubtitle: 'Total spent',
-                          centerTitle: MoneyFormatter.format(
-                            summary.expensePaise,
-                            symbol: currencySymbol,
-                          ),
-                          height: 244,
-                        ),
-                    ],
+                  const SizedBox(width: 8),
+                  Text(
+                    'Customize',
+                    style: AppTheme.titleStyle(size: 15, weight: FontWeight.w600),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Recent transactions',
-                      style: AppTheme.titleStyle(
-                        size: 18,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => context.push('/transactions'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                      ),
-                      child: Text(
-                        'See all',
-                        style: AppTheme.bodyStyle(
-                          size: 13.5,
-                          weight: FontWeight.w500,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 118),
-          sliver: SliverList.separated(
-            itemCount: recent.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final t = recent[index];
-              return TransactionListTile(
-                key: ValueKey(t.id),
-                transaction: t,
-                category: catMap[t.categoryId],
-                account: accMap[t.accountId],
-                toAccount: t.toAccountId != null ? accMap[t.toAccountId] : null,
-                currencySymbol: currencySymbol,
-                onTap: () => context.push('/edit-transaction/${t.id}'),
-              );
-            },
-          ),
+      ),
+    ]);
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 118),
+      children: children,
+    );
+  }
+
+  void _showNetBalanceBreakdown(BuildContext context, PeriodSummary summary) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          18,
+          20,
+          24 + MediaQuery.viewPaddingOf(ctx).bottom,
         ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Net Cash Flow (${cashFlowRange.label})',
+              style: AppTheme.titleStyle(size: 18, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Net Balance = Income (${MoneyFormatter.format(summary.incomePaise, symbol: currencySymbol)}) − Spending (${MoneyFormatter.format(summary.expensePaise, symbol: currencySymbol)}) = ${MoneyFormatter.format(summary.netPaise, symbol: currencySymbol, showPlusSign: true)}.',
+              style: AppTheme.bodyStyle(
+                size: 14,
+                color: AppColors.textSecondary,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryButtonBg,
+                  foregroundColor: AppColors.primaryButtonFg,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.go('/analysis');
+                },
+                child: const Text('Open Full Analysis'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDonutCard(
+    DateTime now,
+    PeriodSummary summary,
+    List<DonutSliceData> slices,
+    DonutSliceData? selectedSlice,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.donutCardBg,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                DateFormatter.formatMonthYear(now),
+                style: AppTheme.titleStyle(
+                  size: 16,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                selectedSlice != null
+                    ? '${selectedSlice.label}: ${MoneyFormatter.format(selectedSlice.amountPaise, symbol: currencySymbol)}'
+                    : 'Spent: ${MoneyFormatter.format(summary.expensePaise, symbol: currencySymbol)}',
+                style: AppTheme.amountStyle(
+                  size: 14,
+                  weight: FontWeight.w600,
+                  color: selectedSlice?.color ?? AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          if (slices.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 34),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.pie_chart_outline_rounded,
+                    size: 38,
+                    color: AppColors.textSubtle,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'No expenses in ${DateFormatter.formatMonthYear(now)}',
+                    style: AppTheme.bodyStyle(
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            SpendingDonutChart(
+              slices: slices,
+              selectedSliceId: selectedSliceId,
+              onSelectSlice: onSelectSlice,
+              centerSubtitle: 'Total spent',
+              centerTitle: MoneyFormatter.format(
+                summary.expensePaise,
+                symbol: currencySymbol,
+              ),
+              height: 238,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentSection(
+    BuildContext context,
+    List<Transaction> recent,
+    Map<String, Category> catMap,
+    Map<String, Account> accMap,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Recent transactions',
+              style: AppTheme.titleStyle(
+                size: 18,
+                weight: FontWeight.w600,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push('/transactions'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+              ),
+              child: Text(
+                'See all',
+                style: AppTheme.bodyStyle(
+                  size: 13.5,
+                  weight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (var i = 0; i < recent.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          TransactionListTile(
+            key: ValueKey(recent[i].id),
+            transaction: recent[i],
+            category: catMap[recent[i].categoryId],
+            account: accMap[recent[i].accountId],
+            toAccount: recent[i].toAccountId != null
+                ? accMap[recent[i].toAccountId]
+                : null,
+            currencySymbol: currencySymbol,
+            onTap: () => context.push('/edit-transaction/${recent[i].id}'),
+          ),
+        ],
       ],
     );
   }

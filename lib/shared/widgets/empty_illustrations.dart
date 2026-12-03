@@ -117,7 +117,7 @@ class ImportHeroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 176,
+      constraints: const BoxConstraints(minHeight: 168),
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
@@ -136,36 +136,52 @@ class ImportHeroBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(23),
         child: Stack(
           children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _ImportHeroPainter()),
-            ),
-            Positioned(
-              right: 20,
-              top: 0,
+            const Positioned(
+              left: 0,
+              right: 0,
               bottom: 0,
-              child: SizedBox(
-                width: 158,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Import transactions to',
-                      style: AppTheme.bodyStyle(
-                        size: 13.5,
-                        color: AppColors.textSecondary,
+              height: 38,
+              child: ColoredBox(color: Color(0xFF16181D)),
+            ),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: SizedBox(
+                      height: 172,
+                      child: CustomPaint(painter: _ImportHeroPainter()),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 10,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 20, 18, 20),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Import transactions to',
+                            style: AppTheme.bodyStyle(
+                              size: 13.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Gist Money',
+                            style: AppTheme.titleStyle(
+                              size: 21,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Gist Money',
-                      style: AppTheme.titleStyle(
-                        size: 22,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -178,14 +194,10 @@ class ImportHeroBanner extends StatelessWidget {
 class _ImportHeroPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    // Subtle dark floor horizon
-    final floorPaint = Paint()..color = const Color(0xFF16181D);
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * 0.78, size.width, size.height * 0.22),
-      floorPaint,
-    );
+    final w = size.width;
+    final h = size.height;
 
-    // Dotted connecting arcs
+    // Dotted connecting arcs contained completely inside the left illustration slot
     final dotPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.16)
       ..style = PaintingStyle.stroke
@@ -204,22 +216,31 @@ class _ImportHeroPainter extends CustomPainter {
     }
 
     drawDashedArc(
-      Rect.fromCenter(center: const Offset(102, 108), width: 112, height: 84),
+      Rect.fromCenter(
+        center: Offset(w * 0.50, h * 0.62),
+        width: w * 0.56,
+        height: h * 0.46,
+      ),
       -0.4,
       2.6,
     );
 
     // Floating XLS badge (upper-left)
-    _drawFileBadge(canvas, const Offset(82, 54), 22, 'XLS');
+    _drawFileBadge(canvas, Offset(w * 0.36, h * 0.31), w * 0.115, 'XLS');
     // Floating CSV badge (lower-left)
-    _drawFileBadge(canvas, const Offset(48, 102), 26, 'CSV');
+    _drawFileBadge(canvas, Offset(w * 0.19, h * 0.59), w * 0.135, 'CSV');
 
-    // Stylized mini white phone mockup
+    // Stylized mini white phone mockup inside right side of illustration pane only
+    final phoneLeft = w * 0.52;
+    final phoneRight = w * 0.94;
+    final phoneTop = h * 0.12;
+    final phoneBottom = h * 0.87;
+    final phoneWidth = phoneRight - phoneLeft;
     final phoneRect = RRect.fromLTRBR(
-      118,
-      20,
-      194,
-      152,
+      phoneLeft,
+      phoneTop,
+      phoneRight,
+      phoneBottom,
       const Radius.circular(14),
     );
     canvas.drawRRect(
@@ -231,11 +252,17 @@ class _ImportHeroPainter extends CustomPainter {
       Paint()
         ..color = const Color(0xFF8C919B)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
+        ..strokeWidth = 2.2,
     );
     // Dynamic island
     canvas.drawRRect(
-      RRect.fromLTRBR(144, 25, 168, 31, const Radius.circular(3)),
+      RRect.fromLTRBR(
+        phoneLeft + phoneWidth * 0.34,
+        phoneTop + 5,
+        phoneRight - phoneWidth * 0.34,
+        phoneTop + 10.5,
+        const Radius.circular(3),
+      ),
       Paint()..color = const Color(0xFF121619),
     );
 
@@ -247,34 +274,52 @@ class _ImportHeroPainter extends CustomPainter {
       AppColors.catCrimson,
     ];
     for (var i = 0; i < 4; i++) {
-      final y = 48.0 + i * 22.0;
-      canvas.drawCircle(Offset(132, y + 6), 5.5, Paint()..color = colors[i]);
+      final y = phoneTop + 26.0 + i * 21.0;
+      if (y + 12 > phoneBottom - 10) break;
+      canvas.drawCircle(
+        Offset(phoneLeft + 14, y + 6),
+        5.0,
+        Paint()..color = colors[i],
+      );
       canvas.drawRRect(
-        RRect.fromLTRBR(142, y + 2, 174, y + 6, const Radius.circular(2)),
+        RRect.fromLTRBR(
+          phoneLeft + 24,
+          y + 2,
+          phoneRight - 14,
+          y + 6,
+          const Radius.circular(2),
+        ),
         Paint()..color = const Color(0xFFD1D5DB),
       );
       canvas.drawRRect(
-        RRect.fromLTRBR(142, y + 9, 164, y + 12, const Radius.circular(2)),
+        RRect.fromLTRBR(
+          phoneLeft + 24,
+          y + 9,
+          phoneRight - 22,
+          y + 12,
+          const Radius.circular(2),
+        ),
         Paint()..color = const Color(0xFFE5E7EB),
       );
     }
     // Mini dark FAB on mockup
     canvas.drawCircle(
-      const Offset(180, 138),
-      7,
+      Offset(phoneRight - 14, phoneBottom - 13),
+      6.5,
       Paint()..color = const Color(0xFF121619),
     );
   }
 
   void _drawFileBadge(Canvas canvas, Offset center, double radius, String label) {
+    final safeRadius = radius.clamp(16.0, 27.0);
     canvas.drawCircle(
       center,
-      radius,
+      safeRadius,
       Paint()..color = const Color(0xFF282B33),
     );
     canvas.drawCircle(
       center,
-      radius,
+      safeRadius,
       Paint()
         ..color = Colors.white.withValues(alpha: 0.14)
         ..style = PaintingStyle.stroke
@@ -285,7 +330,7 @@ class _ImportHeroPainter extends CustomPainter {
       text: TextSpan(
         text: label,
         style: AppTheme.titleStyle(
-          size: radius * 0.44,
+          size: safeRadius * 0.44,
           weight: FontWeight.w700,
           color: const Color(0xFFE5E7EB),
         ),
@@ -296,6 +341,305 @@ class _ImportHeroPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Vector recreation of the Budget card illustration ("No Budget for This Month?").
+class BudgetCardIllustration extends StatelessWidget {
+  const BudgetCardIllustration({super.key, this.size = 76});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _BudgetIllustrationPainter(),
+      ),
+    );
+  }
+}
+
+class _BudgetIllustrationPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+
+    // Cream ledger/receipt sheet
+    final sheet = RRect.fromLTRBR(
+      s * 0.16,
+      s * 0.08,
+      s * 0.72,
+      s * 0.84,
+      Radius.circular(s * 0.08),
+    );
+    canvas.drawRRect(sheet, Paint()..color = const Color(0xFFFBEDC0));
+
+    // Orange top header strip on ledger
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        s * 0.24,
+        s * 0.17,
+        s * 0.64,
+        s * 0.24,
+        Radius.circular(s * 0.03),
+      ),
+      Paint()..color = const Color(0xFFF6A641),
+    );
+
+    // Ledger horizontal bars
+    final barPaint = Paint()..color = const Color(0xFFEAD79C);
+    for (final y in [0.34, 0.46, 0.58]) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          s * 0.40,
+          s * y,
+          s * 0.64,
+          s * (y + 0.055),
+          Radius.circular(s * 0.02),
+        ),
+        barPaint,
+      );
+    }
+
+    // Small rupee / dollar symbol on left of ledger
+    final tp = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: '₹',
+        style: TextStyle(
+          color: const Color(0xFFD9822B),
+          fontSize: s * 0.19,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    )..layout();
+    tp.paint(canvas, Offset(s * 0.22, s * 0.34));
+
+    // Stacked golden coins (bottom-left)
+    final coinPaint = Paint()..color = const Color(0xFFF5A623);
+    final coinBorder = Paint()..color = const Color(0xFFD47B10);
+    for (var i = 0; i < 3; i++) {
+      final top = s * (0.76 - i * 0.09);
+      final rect = Rect.fromLTWH(s * 0.04, top, s * 0.32, s * 0.11);
+      canvas.drawOval(rect, coinBorder);
+      canvas.drawOval(
+        Rect.fromLTWH(s * 0.04, top - s * 0.02, s * 0.32, s * 0.10),
+        coinPaint,
+      );
+    }
+
+    // Green/teal mini calculator (bottom-right)
+    final calc = RRect.fromLTRBR(
+      s * 0.46,
+      s * 0.30,
+      s * 0.94,
+      s * 0.90,
+      Radius.circular(s * 0.10),
+    );
+    canvas.drawRRect(calc, Paint()..color = const Color(0xFF2EB872));
+    // Screen inside calculator
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        s * 0.53,
+        s * 0.37,
+        s * 0.87,
+        s * 0.49,
+        Radius.circular(s * 0.04),
+      ),
+      Paint()..color = const Color(0xFFDCFCE7),
+    );
+    // Keypad buttons
+    final keyColors = [
+      const Color(0xFF6EE7B7),
+      const Color(0xFF6EE7B7),
+      const Color(0xFF3B82F6),
+      const Color(0xFFFBBF24),
+    ];
+    for (var row = 0; row < 2; row++) {
+      for (var col = 0; col < 3; col++) {
+        final kx = s * (0.53 + col * 0.12);
+        final ky = s * (0.55 + row * 0.14);
+        canvas.drawRRect(
+          RRect.fromLTRBR(
+            kx,
+            ky,
+            kx + s * 0.095,
+            ky + s * 0.10,
+            Radius.circular(s * 0.025),
+          ),
+          Paint()
+            ..color = col == 2
+                ? keyColors[row == 0 ? 2 : 3]
+                : keyColors[0],
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Custom vector art banner for the Home Discover finance guide cards.
+class DiscoverCardArt extends StatelessWidget {
+  const DiscoverCardArt({super.key, required this.variant});
+
+  final int variant;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: const Size(double.infinity, 114),
+        painter: _DiscoverArtPainter(variant: variant),
+      ),
+    );
+  }
+}
+
+class _DiscoverArtPainter extends CustomPainter {
+  const _DiscoverArtPainter({required this.variant});
+  final int variant;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final gradients = [
+      [const Color(0xFF28323B), const Color(0xFF19222A)],
+      [const Color(0xFF2B2738), const Color(0xFF191824)],
+      [const Color(0xFF1E2F2A), const Color(0xFF13201C)],
+      [const Color(0xFF332622), const Color(0xFF1F1614)],
+    ];
+    final colors = gradients[variant % gradients.length];
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    if (variant % 4 == 0) {
+      // Coin jar + growing leaf motif ("Save more money")
+      final jar = RRect.fromLTRBR(
+        w * 0.40,
+        h * 0.42,
+        w * 0.60,
+        h * 0.90,
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(
+        jar,
+        Paint()..color = Colors.white.withValues(alpha: 0.14),
+      );
+      canvas.drawRRect(
+        jar,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      // Coins inside jar
+      for (final cx in [0.46, 0.54, 0.50]) {
+        canvas.drawCircle(
+          Offset(w * cx, h * 0.78),
+          6,
+          Paint()..color = const Color(0xFFF6B756).withValues(alpha: 0.85),
+        );
+      }
+      canvas.drawCircle(
+        Offset(w * 0.52, h * 0.66),
+        5.5,
+        Paint()..color = const Color(0xFFE2E8F0).withValues(alpha: 0.75),
+      );
+      // Sprout stem & foliage
+      canvas.drawLine(
+        Offset(w * 0.50, h * 0.42),
+        Offset(w * 0.50, h * 0.25),
+        Paint()
+          ..color = const Color(0xFF4ADE80)
+          ..strokeWidth = 2.2,
+      );
+      canvas.drawCircle(
+        Offset(w * 0.50, h * 0.20),
+        14,
+        Paint()..color = const Color(0xFF22C55E).withValues(alpha: 0.85),
+      );
+      canvas.drawCircle(
+        Offset(w * 0.44, h * 0.24),
+        9,
+        Paint()..color = const Color(0xFF4ADE80).withValues(alpha: 0.78),
+      );
+    } else if (variant % 4 == 1) {
+      // Budget wooden-style blocks motif
+      final blockPaint = Paint()..color = const Color(0xFFD6B98D);
+      final rects = [
+        RRect.fromLTRBR(w * 0.26, h * 0.48, w * 0.42, h * 0.84, const Radius.circular(6)),
+        RRect.fromLTRBR(w * 0.44, h * 0.32, w * 0.60, h * 0.84, const Radius.circular(6)),
+        RRect.fromLTRBR(w * 0.62, h * 0.54, w * 0.78, h * 0.84, const Radius.circular(6)),
+      ];
+      for (final r in rects) {
+        canvas.drawRRect(r, blockPaint);
+      }
+      for (final entry in [(0.34, 0.66, 'B'), (0.52, 0.58, '₹'), (0.70, 0.69, '%')]) {
+        final tp = TextPainter(
+          textDirection: TextDirection.ltr,
+          text: TextSpan(
+            text: entry.$3,
+            style: const TextStyle(
+              color: Color(0xFF2A2116),
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+            ),
+          ),
+        )..layout();
+        tp.paint(canvas, Offset(w * entry.$1 - tp.width / 2, h * entry.$2 - tp.height / 2));
+      }
+    } else if (variant % 4 == 2) {
+      // 50/30/20 stacked bars
+      final bars = [
+        (0.24, 0.50, AppColors.income),
+        (0.45, 0.32, AppColors.catBlue),
+        (0.66, 0.22, AppColors.catAmber),
+      ];
+      for (final b in bars) {
+        canvas.drawRRect(
+          RRect.fromLTRBR(
+            w * b.$1,
+            h * (0.85 - b.$2),
+            w * (b.$1 + 0.12),
+            h * 0.85,
+            const Radius.circular(8),
+          ),
+          Paint()..color = b.$3.withValues(alpha: 0.85),
+        );
+      }
+    } else {
+      // Card & bell reminder motif
+      canvas.drawRRect(
+        RRect.fromLTRBR(w * 0.28, h * 0.26, w * 0.72, h * 0.78, const Radius.circular(12)),
+        Paint()..color = const Color(0xFFE06C75).withValues(alpha: 0.26),
+      );
+      canvas.drawRRect(
+        RRect.fromLTRBR(w * 0.28, h * 0.40, w * 0.72, h * 0.49, Radius.zero),
+        Paint()..color = Colors.white.withValues(alpha: 0.25),
+      );
+      canvas.drawCircle(
+        Offset(w * 0.68, h * 0.28),
+        12,
+        Paint()..color = const Color(0xFFF59E0B),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiscoverArtPainter oldDelegate) =>
+      oldDelegate.variant != variant;
 }
 
 /// Rounded rectangle with a dashed stroke matching SS5's import drop zone.

@@ -902,7 +902,8 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
       return;
     }
     setState(() => _saving = true);
-    await ref.read(appDatabaseProvider).upsertLending(
+    final db = ref.read(appDatabaseProvider);
+    await db.upsertLending(
           id: widget.existing?.id,
           personName: name,
           direction: _direction,
@@ -912,6 +913,9 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
           note: _noteCtrl.text,
           reminderEnabled: _reminderEnabled,
         );
+    if (_reminderEnabled) {
+      await AutomationService.checkLendingDueReminders(db);
+    }
     if (mounted) Navigator.pop(context);
   }
 }
