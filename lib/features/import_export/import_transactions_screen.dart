@@ -12,6 +12,7 @@ import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/db/seed_ids.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/services/automation_service.dart';
 import 'package:gist_money/data/services/csv_service.dart';
 import 'package:gist_money/shared/widgets/empty_illustrations.dart';
 import 'package:go_router/go_router.dart';
@@ -654,6 +655,7 @@ class _ImportTransactionsScreenState
     }
 
     await db.bulkInsertTransactions(txnCompanions, tagCompanions);
+    await AutomationService.evaluateBudgetsForMonth(db, DateTime.now());
     if (!mounted) return;
     setState(() => _importProgress = null);
     ScaffoldMessenger.of(context).showSnackBar(

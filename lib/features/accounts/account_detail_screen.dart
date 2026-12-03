@@ -111,6 +111,21 @@ class AccountDetailScreen extends ConsumerWidget {
                         color: AppColors.textSecondary,
                       ),
                     ),
+                    if (summary.outstandingPaise > 0) ...[
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => PayCreditCardBillSheet.show(
+                          context,
+                          cardSummary: summary,
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.income,
+                          foregroundColor: Colors.black,
+                        ),
+                        icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                        label: const Text('Mark as paid'),
+                      ),
+                    ],
                   ],
                 ],
               ),

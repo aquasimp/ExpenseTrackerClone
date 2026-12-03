@@ -12,6 +12,7 @@ import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/db/seed_ids.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/services/attachment_service.dart';
+import 'package:gist_money/data/services/automation_service.dart';
 import 'package:gist_money/shared/widgets/calculator_sheet.dart';
 import 'package:gist_money/shared/widgets/category_icon_badge.dart';
 import 'package:gist_money/shared/widgets/pinch_image_viewer.dart';
@@ -1148,26 +1149,30 @@ class _AddEditTransactionScreenState
 
     setState(() => _saving = true);
     try {
-      await ref.read(appDatabaseProvider).upsertTransaction(
-            id: widget.transactionId,
-            type: _type,
-            amountPaise: paise,
-            dateTimeMs: _dateTime.millisecondsSinceEpoch,
-            accountId: effectiveAccountId,
-            toAccountId: _type == 'transfer' ? effectiveToAccountId : null,
-            categoryId: _type == 'transfer' ? null : effectiveCategoryId,
-            note: _noteCtrl.text,
-            tagIds: _selectedTagIds.toList(),
-            newAttachments: _newAttachments
-                .map((a) => (
-                      id: a.id,
-                      localPath: a.localPath,
-                      fileName: a.fileName,
-                      sizeBytes: a.sizeBytes,
-                    ))
-                .toList(growable: false),
-            removedAttachmentIds: _removedAttachmentIds,
-          );
+      final db = ref.read(appDatabaseProvider);
+      await db.upsertTransaction(
+        id: widget.transactionId,
+        type: _type,
+        amountPaise: paise,
+        dateTimeMs: _dateTime.millisecondsSinceEpoch,
+        accountId: effectiveAccountId,
+        toAccountId: _type == 'transfer' ? effectiveToAccountId : null,
+        categoryId: _type == 'transfer' ? null : effectiveCategoryId,
+        note: _noteCtrl.text,
+        tagIds: _selectedTagIds.toList(),
+        newAttachments: _newAttachments
+            .map((a) => (
+                  id: a.id,
+                  localPath: a.localPath,
+                  fileName: a.fileName,
+                  sizeBytes: a.sizeBytes,
+                ))
+            .toList(growable: false),
+        removedAttachmentIds: _removedAttachmentIds,
+      );
+      if (_type == 'expense') {
+        await AutomationService.evaluateBudgetsForMonth(db, _dateTime);
+      }
       if (mounted) context.pop();
     } finally {
       if (mounted) setState(() => _saving = false);

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/core/theme/app_colors.dart';
 import 'package:gist_money/core/theme/app_theme.dart';
+import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
@@ -204,6 +205,13 @@ class AccountsScreen extends ConsumerWidget {
                               context,
                               account: items[i].account,
                             ),
+                            onPayBill: (items[i].isCreditCard &&
+                                    items[i].outstandingPaise > 0)
+                                ? () => PayCreditCardBillSheet.show(
+                                      context,
+                                      cardSummary: items[i],
+                                    )
+                                : null,
                           ),
                         ],
                       ],
@@ -316,6 +324,7 @@ class _AccountCard extends StatelessWidget {
     required this.currencySymbol,
     required this.onTap,
     required this.onLongPress,
+    this.onPayBill,
   });
 
   final AccountWithBalance summary;
@@ -323,6 +332,7 @@ class _AccountCard extends StatelessWidget {
   final String currencySymbol;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final VoidCallback? onPayBill;
 
   @override
   Widget build(BuildContext context) {
@@ -351,53 +361,280 @@ class _AccountCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      acc.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.titleStyle(
-                        size: 16.5,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                    if (summary.isCreditCard && showBalance) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        'Avail. ${MoneyFormatter.format(summary.availableCreditPaise, symbol: currencySymbol)} / ${MoneyFormatter.format(acc.creditLimitPaise ?? 0, symbol: currencySymbol)}',
-                        style: AppTheme.bodyStyle(
-                          size: 12,
-                          color: AppColors.textSecondary,
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          acc.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.titleStyle(
+                            size: 16.5,
+                            weight: FontWeight.w500,
+                          ),
                         ),
+                        if (summary.isCreditCard && showBalance) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            'Avail. ${MoneyFormatter.format(summary.availableCreditPaise, symbol: currencySymbol)} / ${MoneyFormatter.format(acc.creditLimitPaise ?? 0, symbol: currencySymbol)}',
+                            style: AppTheme.bodyStyle(
+                              size: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    displayBalance,
+                    style: AppTheme.amountStyle(
+                      size: 16,
+                      weight: FontWeight.w600,
+                      color: !showBalance
+                          ? AppColors.textPrimary
+                          : (summary.isCreditCard && summary.outstandingPaise > 0)
+                              ? AppColors.expense
+                              : AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
+                ],
+              ),
+              if (onPayBill != null) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: onPayBill,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
                       ),
-                    ],
-                  ],
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      side: const BorderSide(color: AppColors.income),
+                      foregroundColor: AppColors.income,
+                    ),
+                    icon: const Icon(Icons.check_circle_outline_rounded, size: 15),
+                    label: const Text('Mark as paid', style: TextStyle(fontSize: 12)),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet to record a credit card bill payment as a transfer into the card.
+class PayCreditCardBillSheet extends ConsumerStatefulWidget {
+  const PayCreditCardBillSheet({super.key, required this.cardSummary});
+
+  final AccountWithBalance cardSummary;
+
+  static Future<void> show(
+    BuildContext context, {
+    required AccountWithBalance cardSummary,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg,
+      builder: (_) => PayCreditCardBillSheet(cardSummary: cardSummary),
+    );
+  }
+
+  @override
+  ConsumerState<PayCreditCardBillSheet> createState() =>
+      _PayCreditCardBillSheetState();
+}
+
+class _PayCreditCardBillSheetState
+    extends ConsumerState<PayCreditCardBillSheet> {
+  late final TextEditingController _amountCtrl;
+  final _noteCtrl = TextEditingController(text: 'Credit card bill payment');
+  String? _fromAccountId;
+  DateTime _date = DateTime.now();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountCtrl = TextEditingController(
+      text: MoneyFormatter.formatPlainInput(
+        widget.cardSummary.outstandingPaise,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final symbol = ref.watch(currencySymbolProvider);
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final sourceAccounts = accounts
+        .where((a) =>
+            a.id != widget.cardSummary.account.id && a.type != 'credit_card')
+        .toList(growable: false);
+
+    if (_fromAccountId == null && sourceAccounts.isNotEmpty) {
+      final defId = ref.read(defaultAccountIdProvider);
+      _fromAccountId = sourceAccounts.any((a) => a.id == defId)
+          ? defId
+          : sourceAccounts.first.id;
+    }
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          18,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                displayBalance,
-                style: AppTheme.amountStyle(
-                  size: 16,
-                  weight: FontWeight.w600,
-                  color: !showBalance
-                      ? AppColors.textPrimary
-                      : (summary.isCreditCard && summary.outstandingPaise > 0)
-                          ? AppColors.expense
-                          : AppColors.textPrimary,
+                'Pay ${widget.cardSummary.account.name} Bill',
+                style: AppTheme.titleStyle(size: 19),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Outstanding: ${MoneyFormatter.format(widget.cardSummary.outstandingPaise, symbol: symbol)}',
+                style: AppTheme.bodyStyle(
+                  size: 13,
+                  color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textSecondary,
-                size: 20,
-              ),
+              const SizedBox(height: 14),
+              if (sourceAccounts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'Add a Bank, Cash, or Wallet account first to pay from.',
+                    style: AppTheme.bodyStyle(
+                      size: 13,
+                      color: AppColors.warning,
+                    ),
+                  ),
+                )
+              else ...[
+                DropdownButtonFormField<String>(
+                  initialValue: _fromAccountId,
+                  decoration: const InputDecoration(labelText: 'Pay From'),
+                  dropdownColor: AppColors.surfaceElevated,
+                  items: sourceAccounts
+                      .map(
+                        (a) => DropdownMenuItem(
+                          value: a.id,
+                          child: Text(a.name),
+                        ),
+                      )
+                      .toList(growable: false),
+                  onChanged: (v) => setState(() => _fromAccountId = v),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _amountCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  style: AppTheme.amountStyle(size: 18),
+                  decoration: InputDecoration(
+                    labelText: 'Payment Amount ($symbol)',
+                    prefixText: '$symbol ',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.today_rounded),
+                  title: const Text('Payment Date'),
+                  subtitle: Text(DateFormatter.formatDate(_date)),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _date,
+                      firstDate: DateTime(2015),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) {
+                      setState(() => _date = picked);
+                    }
+                  },
+                ),
+                TextField(
+                  controller: _noteCtrl,
+                  decoration: const InputDecoration(labelText: 'Note'),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: AppTheme.bodyStyle(
+                      size: 13,
+                      color: AppColors.expense,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final amt = MoneyFormatter.parseToPaise(
+                              _amountCtrl.text,
+                            );
+                            if (amt == null || amt <= 0) {
+                              setState(
+                                () => _error = 'Enter a valid positive amount.',
+                              );
+                              return;
+                            }
+                            if (_fromAccountId == null) return;
+                            setState(() => _saving = true);
+                            await ref.read(appDatabaseProvider).upsertTransaction(
+                                  type: 'transfer',
+                                  amountPaise: amt,
+                                  dateTimeMs: _date.millisecondsSinceEpoch,
+                                  accountId: _fromAccountId!,
+                                  toAccountId: widget.cardSummary.account.id,
+                                  note: _noteCtrl.text.trim(),
+                                );
+                            if (context.mounted) Navigator.pop(context);
+                          },
+                    child: const Text('Record Bill Payment'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

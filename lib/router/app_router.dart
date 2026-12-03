@@ -3,16 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/features/accounts/account_detail_screen.dart';
 import 'package:gist_money/features/accounts/accounts_screen.dart';
 import 'package:gist_money/features/analysis/analysis_screen.dart';
+import 'package:gist_money/features/budgets/budgets_screen.dart';
 import 'package:gist_money/features/categories/categories_screen.dart';
 import 'package:gist_money/features/home/home_screen.dart';
 import 'package:gist_money/features/import_export/import_transactions_screen.dart';
+import 'package:gist_money/features/lending/lending_screen.dart';
 import 'package:gist_money/features/more/about_screen.dart';
 import 'package:gist_money/features/more/faqs_screen.dart';
-import 'package:gist_money/features/more/feature_placeholder_screen.dart';
 import 'package:gist_money/features/more/more_screen.dart';
+import 'package:gist_money/features/scheduled/scheduled_txns_screen.dart';
+import 'package:gist_money/features/security/privacy_security_screen.dart';
+import 'package:gist_money/features/settings/settings_screen.dart';
 import 'package:gist_money/features/tags/tags_screen.dart';
 import 'package:gist_money/features/transactions/add_edit_transaction_screen.dart';
 import 'package:gist_money/features/transactions/transactions_screen.dart';
+import 'package:gist_money/features/views/views_screens.dart';
 import 'package:gist_money/shared/widgets/app_bottom_nav.dart';
 import 'package:go_router/go_router.dart';
 
@@ -114,54 +119,45 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AboutScreen(),
       ),
-      // Release 1 clean stubs for Release 2 feature destinations
       GoRoute(
         path: '/scheduled',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Scheduled Txns'),
+        builder: (context, state) => const ScheduledTxnsScreen(),
       ),
       GoRoute(
         path: '/budgets',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Budgets'),
+        builder: (context, state) => const BudgetsScreen(),
       ),
       GoRoute(
         path: '/lending',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Lending & Borrowing'),
+        builder: (context, state) => const LendingScreen(),
       ),
       GoRoute(
         path: '/views/day',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Day View'),
+        builder: (context, state) => const DayViewScreen(),
       ),
       GoRoute(
         path: '/views/calendar',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Calendar View'),
+        builder: (context, state) => const CalendarViewScreen(),
       ),
       GoRoute(
         path: '/views/custom',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Custom View'),
+        builder: (context, state) => const CustomViewScreen(),
       ),
       GoRoute(
         path: '/settings',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Settings'),
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/privacy-security',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const FeaturePlaceholderScreen(title: 'Privacy & Security'),
+        builder: (context, state) => const PrivacySecurityScreen(),
       ),
     ],
   );

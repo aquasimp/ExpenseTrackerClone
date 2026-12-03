@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/core/theme/app_colors.dart';
@@ -8,12 +6,9 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
-import 'package:gist_money/data/services/csv_service.dart';
+import 'package:gist_money/shared/widgets/export_sheet.dart';
 import 'package:gist_money/shared/widgets/transaction_list_tile.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -44,11 +39,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ref.watch(categoriesStreamProvider).asData?.value ?? const [];
     final accounts =
         ref.watch(accountsStreamProvider).asData?.value ?? const [];
-    final tags = ref.watch(tagsStreamProvider).asData?.value ?? const [];
 
     final catMap = {for (final c in categories) c.id: c};
     final accMap = {for (final a in accounts) a.id: a};
-    final tagMap = {for (final t in tags) t.id: t};
 
     final filtered = txns.where((t) {
       if (_typeFilter != 'all' && t.type != _typeFilter) return false;
@@ -87,9 +80,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           IconButton(
             onPressed: filtered.isEmpty
                 ? null
-                : () => _exportCsv(filtered, catMap, accMap, tagMap),
+                : () => ExportSheet.show(
+                      context: context,
+                      ref: ref,
+                      title: 'Transactions',
+                      txns: filtered,
+                    ),
             icon: const Icon(Icons.file_download_outlined),
-            tooltip: 'Export CSV',
+            tooltip: 'Export data',
           ),
         ],
       ),
@@ -341,33 +339,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Future<void> _exportCsv(
-    List<Transaction> txns,
-    Map<String, Category> catMap,
-    Map<String, Account> accMap,
-    Map<String, Tag> tagMap,
-  ) async {
-    final csvStr = CsvService.exportTransactionsCsv(
-      txns: txns,
-      categoryMap: catMap,
-      accountMap: accMap,
-      tagMap: tagMap,
-      decodeTags: decodeTagIds,
-    );
-    final dir = await getTemporaryDirectory();
-    final path = p.join(
-      dir.path,
-      'gist_money_transactions_${DateTime.now().millisecondsSinceEpoch}.csv',
-    );
-    await File(path).writeAsString(csvStr);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(path, mimeType: 'text/csv')],
-        text: 'Gist Money transactions export',
       ),
     );
   }

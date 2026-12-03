@@ -18,3 +18,14 @@
    - Removed all "Go Premium" and "Unlock Premium Features" UI from the More screen and FAQs; placed `Lending & Borrowing` directly in the 6th grid tile slot on More.
 7. **Package & Toolchain Adjustments**:
    - Updated calls for `flutter_riverpod 3.5.0`, `csv 8.0.0` (`csv.encode`/`csv.decode`), `file_picker 13.4.1` (`FilePicker.pickFile`), and `share_plus 13.3.1` (`SharePlus.instance.share(ShareParams(...))`), and migrated imports to `package:material_ui/material_ui.dart` for Flutter 3.50.1.
+
+## Release 2 Decisions
+1. **Android `compileSdk = 37` & Java 17 Desugaring**:
+   - `flutter_local_notifications 23.0.4` and `androidx.core:1.19.0` require compiling against Android SDK 37, with `isCoreLibraryDesugaringEnabled = true` and `com.android.tools:desugar_jdk_libs:2.1.5` enabled in `android/app/build.gradle.kts` (`minSdk = 26`).
+   - Avoided `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM`; recurring rules, budget 80%/100% checks, credit card 3-day/due-day checks, and lending due-date reminders run via WorkManager periodic tasks (every 6h) plus non-blocking foreground checks on launch, manual `"Run now"`, and expense save/import.
+2. **Charting (`fl_chart`) & Integer Money Invariant**:
+   - Kept all balances, sums, predictions, and averages strictly in integer minor units (`int` paise), converting to Rupees only at the final axis/spot projection boundary inside `fl_chart` widgets (`LineChart` cumulative + dashed prediction overlay, `BarChart` day/month bars + dashed `AVERAGE` line, and period-over-period comparison toggle).
+3. **Modal Controller Lifecycle**:
+   - Dedicated `ConsumerStatefulWidget` sheets (`_BudgetEditorSheet`, `_ScheduledEditorSheet`, `_LendingEditorSheet`, `_RepaymentSheet`, `_SetPinSheet`) own and dispose their `TextEditingController`s inside `State.dispose()` so route pop transition animations never access disposed controllers.
+4. **Local Security (`AppLockGate` + `local_auth`)**:
+   - App Lock stores SHA-256 salted hashes of 4-digit PINs in `AppSettings`, guards against `AppLifecycleState.paused`/`resumed` loops while the Android biometric prompt is displayed, and supports fallback PIN keypad unlock.

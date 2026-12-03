@@ -409,6 +409,12 @@ class AppDatabase extends _$AppDatabase {
         AppSettingsCompanion.insert(key: 'date_format', value: 'dd MMM yyyy'),
         AppSettingsCompanion.insert(key: 'use_24h_time', value: 'false'),
         AppSettingsCompanion.insert(key: 'pending_changes', value: 'false'),
+        AppSettingsCompanion.insert(key: 'app_lock_enabled', value: 'false'),
+        AppSettingsCompanion.insert(key: 'biometric_enabled', value: 'false'),
+        AppSettingsCompanion.insert(key: 'notify_budgets', value: 'true'),
+        AppSettingsCompanion.insert(key: 'notify_scheduled', value: 'true'),
+        AppSettingsCompanion.insert(key: 'notify_cc_bills', value: 'true'),
+        AppSettingsCompanion.insert(key: 'notify_lending', value: 'true'),
       ]);
     });
   }
@@ -816,6 +822,312 @@ class AppDatabase extends _$AppDatabase {
           b.insertAllOnConflictUpdate(transactionTags, tagLinks);
         }
       });
+    });
+    await markPendingSync();
+  }
+
+  // -------------------- BUDGETS --------------------
+
+  Stream<List<Budget>> watchActiveBudgets() {
+    return (select(budgets)
+          ..where((b) => b.deletedAt.isNull())
+          ..orderBy([(b) => OrderingTerm(expression: b.createdAt)]))
+        .watch();
+  }
+
+  Future<List<Budget>> getActiveBudgets() {
+    return (select(budgets)
+          ..where((b) => b.deletedAt.isNull())
+          ..orderBy([(b) => OrderingTerm(expression: b.createdAt)]))
+        .get();
+  }
+
+  Future<String> upsertBudget({
+    String? id,
+    String? categoryId,
+    required int limitPaise,
+    String monthKey = 'recurring',
+    bool alertAt80 = true,
+    bool alertAt100 = true,
+  }) async {
+    final now = nowMs();
+    final targetId = id ?? newId();
+    final existing = await (select(budgets)
+          ..where((b) => b.id.equals(targetId)))
+        .getSingleOrNull();
+
+    await into(budgets).insertOnConflictUpdate(
+      BudgetsCompanion.insert(
+        id: targetId,
+        categoryId: Value(categoryId),
+        limitPaise: limitPaise,
+        monthKey: Value(monthKey),
+        alertAt80: Value(alertAt80),
+        alertAt100: Value(alertAt100),
+        lastNotifiedTier: Value(existing?.lastNotifiedTier ?? 0),
+        lastNotifiedMonth: Value(existing?.lastNotifiedMonth),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        deletedAt: const Value(null),
+      ),
+    );
+    await markPendingSync();
+    return targetId;
+  }
+
+  Future<void> updateBudgetNotified({
+    required String id,
+    required int tier,
+    required String monthKey,
+  }) async {
+    await (update(budgets)..where((b) => b.id.equals(id))).write(
+      BudgetsCompanion(
+        lastNotifiedTier: Value(tier),
+        lastNotifiedMonth: Value(monthKey),
+      ),
+    );
+  }
+
+  Future<void> softDeleteBudget(String id) async {
+    final now = nowMs();
+    await (update(budgets)..where((b) => b.id.equals(id))).write(
+      BudgetsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+    await markPendingSync();
+  }
+
+  // -------------------- SCHEDULED TRANSACTIONS --------------------
+
+  Stream<List<ScheduledTxn>> watchActiveScheduledTxns() {
+    return (select(scheduledTxns)
+          ..where((s) => s.deletedAt.isNull())
+          ..orderBy([(s) => OrderingTerm(expression: s.nextRunMs)]))
+        .watch();
+  }
+
+  Future<List<ScheduledTxn>> getActiveScheduledTxns() {
+    return (select(scheduledTxns)
+          ..where((s) => s.deletedAt.isNull())
+          ..orderBy([(s) => OrderingTerm(expression: s.nextRunMs)]))
+        .get();
+  }
+
+  Future<String> upsertScheduledTxn({
+    String? id,
+    required String title,
+    required String type,
+    required int amountPaise,
+    required String accountId,
+    String? toAccountId,
+    String? categoryId,
+    String? note,
+    required String frequency,
+    int intervalCount = 1,
+    required int nextRunMs,
+    bool reminderEnabled = true,
+    bool isActive = true,
+  }) async {
+    final now = nowMs();
+    final targetId = id ?? newId();
+    final existing = await (select(scheduledTxns)
+          ..where((s) => s.id.equals(targetId)))
+        .getSingleOrNull();
+
+    await into(scheduledTxns).insertOnConflictUpdate(
+      ScheduledTxnsCompanion.insert(
+        id: targetId,
+        title: title.trim(),
+        type: type,
+        amountPaise: amountPaise,
+        accountId: accountId,
+        toAccountId: Value(toAccountId),
+        categoryId: Value(categoryId),
+        note: Value(note?.trim().isEmpty == true ? null : note?.trim()),
+        frequency: frequency,
+        intervalCount: Value(intervalCount),
+        nextRunMs: nextRunMs,
+        reminderEnabled: Value(reminderEnabled),
+        isActive: Value(isActive),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        deletedAt: const Value(null),
+      ),
+    );
+    await markPendingSync();
+    return targetId;
+  }
+
+  Future<void> advanceScheduledTxnNextRun(String id, int nextRunMs) async {
+    final now = nowMs();
+    await (update(scheduledTxns)..where((s) => s.id.equals(id))).write(
+      ScheduledTxnsCompanion(
+        nextRunMs: Value(nextRunMs),
+        updatedAt: Value(now),
+      ),
+    );
+    await markPendingSync();
+  }
+
+  Future<void> softDeleteScheduledTxn(String id) async {
+    final now = nowMs();
+    await (update(scheduledTxns)..where((s) => s.id.equals(id))).write(
+      ScheduledTxnsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+    await markPendingSync();
+  }
+
+  // -------------------- LENDING & BORROWING --------------------
+
+  Stream<List<Lending>> watchActiveLendings() {
+    return (select(lendings)
+          ..where((l) => l.deletedAt.isNull())
+          ..orderBy([
+            (l) => OrderingTerm(expression: l.status),
+            (l) => OrderingTerm.desc(l.dateMs),
+          ]))
+        .watch();
+  }
+
+  Future<List<Lending>> getActiveLendings() {
+    return (select(lendings)
+          ..where((l) => l.deletedAt.isNull())
+          ..orderBy([(l) => OrderingTerm.desc(l.dateMs)]))
+        .get();
+  }
+
+  Stream<List<LendingRepayment>> watchAllLendingRepayments() {
+    return (select(lendingRepayments)
+          ..where((r) => r.deletedAt.isNull())
+          ..orderBy([(r) => OrderingTerm.desc(r.dateMs)]))
+        .watch();
+  }
+
+  Future<String> upsertLending({
+    String? id,
+    required String personName,
+    required String direction,
+    required int amountPaise,
+    required int dateMs,
+    int? dueDateMs,
+    String? note,
+    bool reminderEnabled = true,
+  }) async {
+    final now = nowMs();
+    final targetId = id ?? newId();
+    final existing = await (select(lendings)
+          ..where((l) => l.id.equals(targetId)))
+        .getSingleOrNull();
+
+    final paid = existing?.paidPaise ?? 0;
+    final status = paid >= amountPaise
+        ? 'settled'
+        : paid > 0
+            ? 'partial'
+            : 'pending';
+
+    await into(lendings).insertOnConflictUpdate(
+      LendingsCompanion.insert(
+        id: targetId,
+        personName: personName.trim(),
+        direction: direction,
+        amountPaise: amountPaise,
+        paidPaise: Value(paid),
+        dateMs: dateMs,
+        dueDateMs: Value(dueDateMs),
+        note: Value(note?.trim().isEmpty == true ? null : note?.trim()),
+        status: status,
+        reminderEnabled: Value(reminderEnabled),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        deletedAt: const Value(null),
+      ),
+    );
+    await markPendingSync();
+    return targetId;
+  }
+
+  Future<void> recordLendingRepayment({
+    required String lendingId,
+    required int amountPaise,
+    required int dateMs,
+    String? note,
+    String? linkedAccountId,
+  }) async {
+    final now = nowMs();
+    await transaction(() async {
+      final record = await (select(lendings)
+            ..where((l) => l.id.equals(lendingId) & l.deletedAt.isNull()))
+          .getSingleOrNull();
+      if (record == null) return;
+
+      String? linkedTxnId;
+      if (linkedAccountId != null) {
+        linkedTxnId = newId();
+        final txnType = record.direction == 'lent' ? 'income' : 'expense';
+        final txnNote = record.direction == 'lent'
+            ? 'Repayment from ${record.personName}'
+            : 'Repayment to ${record.personName}';
+        await into(transactions).insert(
+          TransactionsCompanion.insert(
+            id: linkedTxnId,
+            type: txnType,
+            amountPaise: amountPaise,
+            dateTimeMs: dateMs,
+            accountId: linkedAccountId,
+            categoryId: Value(SeedIds.catOthers),
+            note: Value(note?.trim().isNotEmpty == true ? note!.trim() : txnNote),
+            lendingId: Value(lendingId),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      }
+
+      await into(lendingRepayments).insert(
+        LendingRepaymentsCompanion.insert(
+          id: newId(),
+          lendingId: lendingId,
+          amountPaise: amountPaise,
+          dateMs: dateMs,
+          note: Value(note?.trim().isEmpty == true ? null : note?.trim()),
+          linkedTransactionId: Value(linkedTxnId),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      final newPaid = (record.paidPaise + amountPaise).clamp(0, record.amountPaise);
+      final newStatus = newPaid >= record.amountPaise
+          ? 'settled'
+          : newPaid > 0
+              ? 'partial'
+              : 'pending';
+
+      await (update(lendings)..where((l) => l.id.equals(lendingId))).write(
+        LendingsCompanion(
+          paidPaise: Value(newPaid),
+          status: Value(newStatus),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+    await markPendingSync();
+  }
+
+  Future<void> softDeleteLending(String id) async {
+    final now = nowMs();
+    await transaction(() async {
+      await (update(lendings)..where((l) => l.id.equals(id))).write(
+        LendingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await (update(lendingRepayments)
+            ..where((r) => r.lendingId.equals(id)))
+          .write(
+        LendingRepaymentsCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
     });
     await markPendingSync();
   }

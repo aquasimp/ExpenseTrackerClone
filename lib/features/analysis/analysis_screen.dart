@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/core/theme/app_colors.dart';
@@ -8,13 +9,11 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
-import 'package:gist_money/data/services/csv_service.dart';
+import 'package:gist_money/data/providers/release2_providers.dart';
 import 'package:gist_money/shared/widgets/category_icon_badge.dart';
 import 'package:gist_money/shared/widgets/donut_chart_painter.dart';
 import 'package:gist_money/shared/widgets/empty_illustrations.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:gist_money/shared/widgets/export_sheet.dart';
 
 enum AnalysisPeriodMode { week, month, year, custom }
 
@@ -30,6 +29,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   DateTime _anchor = DateTime.now();
   DateTimeRange? _customRange;
   String? _selectedSliceId;
+  bool _compareWithPrev = false;
 
   ({DateTime start, DateTime end, String title}) _currentRange() {
     final now = DateTime.now();
@@ -139,15 +139,13 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         ref.watch(transactionsStreamProvider).asData?.value ?? const [];
     final categories =
         ref.watch(categoriesStreamProvider).asData?.value ?? const [];
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
     final tags = ref.watch(tagsStreamProvider).asData?.value ?? const [];
 
     final catMap = {for (final c in categories) c.id: c};
-    final accMap = {for (final a in accounts) a.id: a};
     final tagMap = {for (final t in tags) t.id: t};
 
     final range = _currentRange();
+    final prevRange = _previousRange(range);
     final periodTxns = txns
         .where((t) =>
             t.dateTimeMs >= range.start.millisecondsSinceEpoch &&
@@ -159,6 +157,15 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       categoryMap: catMap,
       start: range.start,
       end: range.end,
+    );
+
+    final analytics = computeAdvancedAnalytics(
+      allTxns: txns,
+      start: range.start,
+      end: range.end,
+      prevStart: prevRange.start,
+      prevEnd: prevRange.end,
+      byMonthBuckets: _mode == AnalysisPeriodMode.year,
     );
 
     final tagTotals = _computeTagTotals(periodTxns, tagMap);
@@ -185,12 +192,11 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                         ),
                       ),
                       InkWell(
-                        onTap: () => _exportPeriodCsv(
-                          periodTxns,
-                          catMap,
-                          accMap,
-                          tagMap,
-                          range.title,
+                        onTap: () => ExportSheet.show(
+                          context: context,
+                          ref: ref,
+                          title: range.title,
+                          txns: periodTxns,
                         ),
                         customBorder: const CircleBorder(),
                         child: Container(
@@ -311,6 +317,38 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                     expensePaise: summary.expensePaise,
                     netPaise: summary.netPaise,
                     currencySymbol: currencySymbol,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Release 2: Total Spending Cumulative + Prediction Line Chart
+                  _TotalSpendingChartCard(
+                    analytics: analytics,
+                    totalSpentPaise: summary.expensePaise,
+                    periodTitle: range.title,
+                    compareLabel: prevRange.label,
+                    compareWithPrev: _compareWithPrev,
+                    isPeriodOngoing: DateTime.now().isBefore(range.end),
+                    currencySymbol: currencySymbol,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Release 2: Day-wise (or Month-wise) Bar Chart + Average line
+                  _PeriodSpendingBarCard(
+                    analytics: analytics,
+                    title: _mode == AnalysisPeriodMode.year
+                        ? 'Month-wise spending'
+                        : 'Day-wise spending',
+                    compareWithPrev: _compareWithPrev,
+                    compareLabel: prevRange.label,
+                    currencySymbol: currencySymbol,
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Release 2: Compare with previous period toggle switch
+                  _CompareToggleCard(
+                    label: 'Compare with ${prevRange.label}',
+                    value: _compareWithPrev,
+                    onChanged: (v) => setState(() => _compareWithPrev = v),
                   ),
                   const SizedBox(height: 16),
 
@@ -461,6 +499,43 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
+  ({DateTime start, DateTime end, String label}) _previousRange(
+    ({DateTime start, DateTime end, String title}) current,
+  ) {
+    switch (_mode) {
+      case AnalysisPeriodMode.week:
+        final prevStart = current.start.subtract(const Duration(days: 7));
+        return (
+          start: prevStart,
+          end: current.start,
+          label: 'previous week',
+        );
+      case AnalysisPeriodMode.month:
+        final prevStart =
+            DateTime(current.start.year, current.start.month - 1, 1);
+        return (
+          start: prevStart,
+          end: current.start,
+          label: DateFormatter.formatMonthYear(prevStart),
+        );
+      case AnalysisPeriodMode.year:
+        final prevStart = DateTime(current.start.year - 1, 1, 1);
+        return (
+          start: prevStart,
+          end: current.start,
+          label: '${prevStart.year}',
+        );
+      case AnalysisPeriodMode.custom:
+        final span = current.end.difference(current.start);
+        final prevStart = current.start.subtract(span);
+        return (
+          start: prevStart,
+          end: current.start,
+          label: 'previous period',
+        );
+    }
+  }
+
   List<({Tag tag, int amountPaise})> _computeTagTotals(
     List<Transaction> periodTxns,
     Map<String, Tag> tagMap,
@@ -477,38 +552,6 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         .map((e) => (tag: tagMap[e.key]!, amountPaise: e.value))
         .toList()
       ..sort((a, b) => b.amountPaise.compareTo(a.amountPaise));
-  }
-
-  Future<void> _exportPeriodCsv(
-    List<Transaction> periodTxns,
-    Map<String, Category> catMap,
-    Map<String, Account> accMap,
-    Map<String, Tag> tagMap,
-    String periodTitle,
-  ) async {
-    if (periodTxns.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No transactions in this period to export')),
-      );
-      return;
-    }
-    final csvStr = CsvService.exportTransactionsCsv(
-      txns: periodTxns,
-      categoryMap: catMap,
-      accountMap: accMap,
-      tagMap: tagMap,
-      decodeTags: decodeTagIds,
-    );
-    final dir = await getTemporaryDirectory();
-    final safeTitle = periodTitle.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final path = p.join(dir.path, 'gist_money_$safeTitle.csv');
-    await File(path).writeAsString(csvStr);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(path, mimeType: 'text/csv')],
-        text: 'Gist Money export ($periodTitle)',
-      ),
-    );
   }
 }
 
@@ -710,6 +753,614 @@ class _CategoryRankRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+String _compactAxisRupees(double rupees, String symbol) {
+  if (rupees >= 100000) {
+    final l = rupees / 100000;
+    return '$symbol${l.toStringAsFixed(l >= 10 ? 0 : 1)}L';
+  }
+  if (rupees >= 1000) {
+    final k = rupees / 1000;
+    return '$symbol${k.toStringAsFixed(k >= 10 ? 0 : 1)}k';
+  }
+  if (rupees == 0) return '0';
+  return '$symbol${rupees.round()}';
+}
+
+class _TotalSpendingChartCard extends StatelessWidget {
+  const _TotalSpendingChartCard({
+    required this.analytics,
+    required this.totalSpentPaise,
+    required this.periodTitle,
+    required this.compareLabel,
+    required this.compareWithPrev,
+    required this.isPeriodOngoing,
+    required this.currencySymbol,
+  });
+
+  final AdvancedAnalyticsData analytics;
+  final int totalSpentPaise;
+  final String periodTitle;
+  final String compareLabel;
+  final bool compareWithPrev;
+  final bool isPeriodOngoing;
+  final String currencySymbol;
+
+  @override
+  Widget build(BuildContext context) {
+    final actualCount = analytics.elapsedBuckets.clamp(1, analytics.bucketCount);
+    final actualSpots = <FlSpot>[
+      for (var i = 0; i < actualCount; i++)
+        FlSpot(i.toDouble(), analytics.cumulativeExpensePaise[i] / 100.0),
+    ];
+
+    final predSpots = <FlSpot>[
+      if (actualCount < analytics.bucketCount)
+        for (var i = actualCount - 1; i < analytics.bucketCount; i++)
+          FlSpot(i.toDouble(), analytics.predictionPointsPaise[i] / 100.0),
+    ];
+
+    final prevSpots = <FlSpot>[
+      if (compareWithPrev)
+        for (var i = 0; i < analytics.bucketCount; i++)
+          FlSpot(i.toDouble(), analytics.prevCumulativeExpensePaise[i] / 100.0),
+    ];
+
+    var maxRupees = 100.0;
+    for (final p in analytics.cumulativeExpensePaise) {
+      maxRupees = math.max(maxRupees, p / 100.0);
+    }
+    for (final p in analytics.predictionPointsPaise) {
+      maxRupees = math.max(maxRupees, p / 100.0);
+    }
+    if (compareWithPrev) {
+      for (final p in analytics.prevCumulativeExpensePaise) {
+        maxRupees = math.max(maxRupees, p / 100.0);
+      }
+    }
+    final topY = (maxRupees * 1.18).ceilToDouble();
+    final yInterval = math.max(1.0, topY / 3.0);
+    final xStep = analytics.bucketCount > 16
+        ? 5.0
+        : analytics.bucketCount > 8
+            ? 2.0
+            : 1.0;
+
+    final prevTotal = analytics.prevCumulativeExpensePaise.isNotEmpty
+        ? analytics.prevCumulativeExpensePaise.last
+        : 0;
+    final deltaPaise = totalSpentPaise - prevTotal;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total spending',
+                      style: AppTheme.titleStyle(
+                        size: 16.5,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    if (compareWithPrev) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        deltaPaise == 0
+                            ? 'Same as $compareLabel'
+                            : deltaPaise > 0
+                                ? '+${MoneyFormatter.format(deltaPaise, symbol: currencySymbol)} vs $compareLabel'
+                                : '-${MoneyFormatter.format(deltaPaise.abs(), symbol: currencySymbol)} vs $compareLabel',
+                        style: AppTheme.bodyStyle(
+                          size: 12,
+                          color: deltaPaise > 0
+                              ? AppColors.expense
+                              : AppColors.income,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Text(
+                MoneyFormatter.format(totalSpentPaise, symbol: currencySymbol),
+                style: AppTheme.amountStyle(
+                  size: 17,
+                  weight: FontWeight.w700,
+                  color: AppColors.income,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          RepaintBoundary(
+            child: SizedBox(
+              height: 190,
+              child: LineChart(
+                LineChartData(
+                  minX: 0,
+                  maxX: math.max(1.0, (analytics.bucketCount - 1).toDouble()),
+                  minY: 0,
+                  maxY: topY,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: yInterval,
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppColors.cardBorder,
+                      strokeWidth: 0.9,
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 48,
+                        interval: yInterval,
+                        getTitlesWidget: (val, meta) => SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            _compactAxisRupees(val, currencySymbol),
+                            style: AppTheme.bodyStyle(
+                              size: 10,
+                              color: AppColors.textSubtle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 24,
+                        interval: xStep,
+                        getTitlesWidget: (val, meta) {
+                          final idx = val.round();
+                          if (idx < 0 || idx >= analytics.bucketLabels.length) {
+                            return const SizedBox.shrink();
+                          }
+                          return SideTitleWidget(
+                            meta: meta,
+                            child: Text(
+                              analytics.bucketLabels[idx],
+                              style: AppTheme.bodyStyle(
+                                size: 10,
+                                color: AppColors.textSubtle,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipColor: (_) => AppColors.surfaceElevated,
+                      getTooltipItems: (touchedSpots) {
+                        return touchedSpots.map((spot) {
+                          final paise = (spot.y * 100).round();
+                          final idx = spot.x.round().clamp(
+                                0,
+                                analytics.bucketLabels.length - 1,
+                              );
+                          final label = analytics.bucketLabels[idx];
+                          return LineTooltipItem(
+                            '$label: ${MoneyFormatter.format(paise, symbol: currencySymbol)}',
+                            AppTheme.bodyStyle(
+                              size: 12,
+                              weight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          );
+                        }).toList(growable: false);
+                      },
+                    ),
+                  ),
+                  lineBarsData: [
+                    if (prevSpots.isNotEmpty)
+                      LineChartBarData(
+                        spots: prevSpots,
+                        color: AppColors.textSubtle,
+                        barWidth: 1.8,
+                        dashArray: [4, 4],
+                        dotData: const FlDotData(show: false),
+                      ),
+                    if (predSpots.isNotEmpty)
+                      LineChartBarData(
+                        spots: predSpots,
+                        color: AppColors.textSecondary.withValues(alpha: 0.75),
+                        barWidth: 2,
+                        dashArray: [6, 5],
+                        dotData: const FlDotData(show: false),
+                      ),
+                    LineChartBarData(
+                      spots: actualSpots,
+                      color: AppColors.income,
+                      barWidth: 2.5,
+                      isStrokeCapRound: true,
+                      dotData: FlDotData(
+                        show: true,
+                        getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
+                          radius: actualSpots.length > 15 ? 2.4 : 3.4,
+                          color: AppColors.income,
+                          strokeWidth: 1.2,
+                          strokeColor: AppColors.cardBg,
+                        ),
+                      ),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.income.withValues(alpha: 0.22),
+                            AppColors.income.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_graph_rounded,
+                size: 16,
+                color: AppColors.income,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Prediction',
+                style: AppTheme.titleStyle(
+                  size: 13.5,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isPeriodOngoing
+                ? 'Based on your past trends, your total spending by the end of $periodTitle will be ${MoneyFormatter.format(analytics.predictedTotalPaise, symbol: currencySymbol)}.'
+                : 'Total spending in $periodTitle finished at ${MoneyFormatter.format(totalSpentPaise, symbol: currencySymbol)}.',
+            style: AppTheme.bodyStyle(
+              size: 13,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PeriodSpendingBarCard extends StatelessWidget {
+  const _PeriodSpendingBarCard({
+    required this.analytics,
+    required this.title,
+    required this.compareWithPrev,
+    required this.compareLabel,
+    required this.currencySymbol,
+  });
+
+  final AdvancedAnalyticsData analytics;
+  final String title;
+  final bool compareWithPrev;
+  final String compareLabel;
+  final String currencySymbol;
+
+  @override
+  Widget build(BuildContext context) {
+    var maxRupees = 100.0;
+    for (final d in analytics.dailyExpensePaise) {
+      maxRupees = math.max(maxRupees, d / 100.0);
+    }
+    if (compareWithPrev) {
+      for (final d in analytics.prevDailyExpensePaise) {
+        maxRupees = math.max(maxRupees, d / 100.0);
+      }
+    }
+    final avgRupees = analytics.averageDailyPaise / 100.0;
+    maxRupees = math.max(maxRupees, avgRupees);
+    final topY = (maxRupees * 1.18).ceilToDouble();
+    final yInterval = math.max(1.0, topY / 3.0);
+    final rodWidth = analytics.bucketCount > 20
+        ? (compareWithPrev ? 3.5 : 5.5)
+        : (compareWithPrev ? 8.0 : 13.0);
+    final xLabelMod = analytics.bucketCount > 20
+        ? 5
+        : analytics.bucketCount > 10
+            ? 2
+            : 1;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTheme.titleStyle(
+                    size: 16.5,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text(
+                  'Average: ${MoneyFormatter.format(analytics.averageDailyPaise, symbol: currencySymbol)}',
+                  style: AppTheme.bodyStyle(
+                    size: 11.5,
+                    weight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (compareWithPrev) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                _LegendDot(color: AppColors.income, label: 'Current'),
+                const SizedBox(width: 14),
+                _LegendDot(
+                  color: AppColors.textSubtle.withValues(alpha: 0.75),
+                  label: compareLabel,
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          RepaintBoundary(
+            child: SizedBox(
+              height: 185,
+              child: BarChart(
+                BarChartData(
+                  minY: 0,
+                  maxY: topY,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: yInterval,
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppColors.cardBorder,
+                      strokeWidth: 0.9,
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      if (analytics.averageDailyPaise > 0)
+                        HorizontalLine(
+                          y: avgRupees,
+                          color: AppColors.textSecondary.withValues(alpha: 0.85),
+                          strokeWidth: 1.3,
+                          dashArray: [5, 4],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.topRight,
+                            labelResolver: (_) => 'AVERAGE',
+                            style: AppTheme.bodyStyle(
+                              size: 9.5,
+                              weight: FontWeight.w700,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 48,
+                        interval: yInterval,
+                        getTitlesWidget: (val, meta) => SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            _compactAxisRupees(val, currencySymbol),
+                            style: AppTheme.bodyStyle(
+                              size: 10,
+                              color: AppColors.textSubtle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        getTitlesWidget: (val, meta) {
+                          final idx = val.toInt();
+                          if (idx < 0 ||
+                              idx >= analytics.bucketLabels.length ||
+                              idx % xLabelMod != 0) {
+                            return const SizedBox.shrink();
+                          }
+                          return SideTitleWidget(
+                            meta: meta,
+                            child: Text(
+                              analytics.bucketLabels[idx],
+                              style: AppTheme.bodyStyle(
+                                size: 10,
+                                color: AppColors.textSubtle,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => AppColors.surfaceElevated,
+                      getTooltipItem: (group, _, rod, _) {
+                        final idx = group.x;
+                        final label = idx >= 0 &&
+                                idx < analytics.bucketLabels.length
+                            ? analytics.bucketLabels[idx]
+                            : '';
+                        final paise = (rod.toY * 100).round();
+                        return BarTooltipItem(
+                          '$label: ${MoneyFormatter.format(paise, symbol: currencySymbol)}',
+                          AppTheme.bodyStyle(
+                            size: 12,
+                            weight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  barGroups: [
+                    for (var i = 0; i < analytics.bucketCount; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barsSpace: 2,
+                        barRods: [
+                          BarChartRodData(
+                            toY: analytics.dailyExpensePaise[i] / 100.0,
+                            color: AppColors.income,
+                            width: rodWidth,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
+                          if (compareWithPrev)
+                            BarChartRodData(
+                              toY: analytics.prevDailyExpensePaise[i] / 100.0,
+                              color:
+                                  AppColors.textSubtle.withValues(alpha: 0.65),
+                              width: rodWidth,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: AppTheme.bodyStyle(
+            size: 11.5,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompareToggleCard extends StatelessWidget {
+  const _CompareToggleCard({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.compare_arrows_rounded,
+            size: 20,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTheme.bodyStyle(
+                size: 14.5,
+                weight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Switch.adaptive(value: value, onChanged: onChanged),
+        ],
+      ),
     );
   }
 }
