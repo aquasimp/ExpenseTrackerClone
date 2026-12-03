@@ -45,6 +45,8 @@ app.*.map.json
 /android/app/release
 /android/build/
 /android/.kotlin/
+/download-site/*.apk
+/download-site/.vercel/
 .env
 .env.*
 

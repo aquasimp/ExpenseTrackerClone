@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#121619" />
+  <title>Gist Money — Download Android APK</title>
+  <link rel="icon" type="image/png" href="/app_logo.png" />
+  <style>
+    :root {
+      --bg: #121619;
+      --card: #1e2128;
+      --elevated: #252932;
+      --border: #2a2e37;
+      --text: #ffffff;
+      --muted: #9ea2aa;
+      --subtle: #5c6370;
+      --green: #22c55e;
+      --coral: #c75b5b;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px 48px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .logo-wrap {
+      width: 84px;
+      height: 84px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #14151a;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 420px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.green {
+      color: var(--green);
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.25);
+    }
+
+    .download-btn {
+      margin-top: 6px;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #121619;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 16px 24px;
+      border-radius: 999px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .download-btn:hover {
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+
+    .download-btn:active {
+      transform: translateY(0);
+    }
+
+    .direct-link {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .direct-link a {
+      color: var(--text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 22px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 460px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .feature {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .feature h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .feature p {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .steps strong {
+      color: var(--text);
+    }
+
+    .checksum {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #16191f;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--subtle);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div class="logo-wrap">
+        <img src="/app_logo.png" alt="Gist Money Logo" />
+      </div>
+      <div>
+        <h1>Gist Money</h1>
+        <p class="tagline">
+          Private, offline-first personal expense manager with smart analytics, budgets, scheduled bills, and lending trackers.
+        </p>
+      </div>
+      <div class="badges">
+        <span class="badge green">v1.0.0 Release</span>
+        <span class="badge">Android 8.0+ (Universal APK)</span>
+        <span class="badge">73.4 MB</span>
+      </div>
+      <a class="download-btn" href="/gist-money.apk" download="GistMoney.apk">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        Download Gist Money APK
+      </a>
+      <p class="direct-link">
+        Direct APK link: <a href="/gist-money.apk">anicondilya.vercel.app/gist-money.apk</a>
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Highlights</div>
+      <div class="grid">
+        <div class="feature">
+          <h3>Spending Insights</h3>
+          <p>Category donut charts, cumulative spending prediction, daily averages, and period comparison.</p>
+        </div>
+        <div class="feature">
+          <h3>Budgets &amp; Bills</h3>
+          <p>Monthly overall &amp; category limits with 80%/100% alerts plus automated recurring transactions.</p>
+        </div>
+        <div class="feature">
+          <h3>Accounts &amp; Lending</h3>
+          <p>Cash, Bank, Wallet, Investments, Credit Cards with bill pay, and Lent/Borrowed split tracking.</p>
+        </div>
+        <div class="feature">
+          <h3>Local-First &amp; Export</h3>
+          <p>Works offline as Guest, PIN &amp; biometric lock, and instant CSV, Excel (.xlsx) &amp; PDF exports.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">How to Install on Android</div>
+      <ol class="steps">
+        <li>Tap <strong>Download Gist Money APK</strong> above to save <code>GistMoney.apk</code> to your phone.</li>
+        <li>Open the downloaded file from your browser or Downloads app.</li>
+        <li>If Android asks permission for Chrome/Files, tap <strong>Allow from this source</strong>, then tap <strong>Install</strong>.</li>
+      </ol>
+      <div class="checksum">
+        <strong>SHA-256:</strong> 84325C5C91122BB37345BD7947028C05576AC4CDBE4B1C8065BDCA6535E6672D
+      </div>
+    </section>
+
+    <footer>
+      Source repository: <a href="https://github.com/aquasimp/ExpenseTrackerClone" target="_blank" rel="noopener noreferrer">github.com/aquasimp/ExpenseTrackerClone</a>
+    </footer>
+  </main>
+</body>
+</html>
