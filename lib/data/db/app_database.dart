@@ -785,9 +785,10 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
       }
+      await setSetting('pending_changes', 'true');
     });
 
-    await markPendingSync();
+    onPendingSyncMarked?.call();
     return targetId;
   }
 

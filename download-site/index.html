@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#121619" />
-  <title>Gist Money — Android Expense Tracker APK</title>
-  <meta name="description" content="Download Gist Money for Android. Local-first dark-mode personal expense tracker with budgets, credit card bills, analytics, lending tracker, and optional Google sync." />
+  <title>Xencia — Android Expense Tracker APK</title>
+  <meta name="description" content="Download Xencia for Android. Local-first dark-mode personal expense tracker with budgets, credit card bills, analytics, lending tracker, and optional Google sync." />
   <link rel="icon" type="image/png" href="/app_logo.png" />
   <style>
     @font-face {
@@ -74,7 +74,7 @@
       --pill-active: #2B2F3A;
       --text: #FFFFFF;
       --text-secondary: #9EA2AA;
-      --text-subtle: #5C6370;
+      --text-subtle: #9097A4;
       --expense: #C75B5B;
       --income: #22C55E;
       --warning: #F59E0B;
@@ -545,6 +545,11 @@
       font-weight: 600;
     }
 
+    .seg-btn:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: -2px;
+    }
+
     .phone-frame {
       background: #0B0D10;
       border: 1px solid var(--border);
@@ -571,6 +576,7 @@
     }
 
     .preview-caption {
+      margin-top: 12px;
       text-align: center;
       font-size: 12.5px;
       color: var(--text-secondary);
@@ -586,7 +592,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 11px;
       color: var(--text-secondary);
-      word-break: break-all;
+      overflow-wrap: anywhere;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -658,12 +664,12 @@
     <header class="topbar">
       <a class="brand" href="/">
         <span class="brand-mark">
-          <img src="/app_logo.png" alt="Gist Money logo" />
+          <img src="/app_logo.png" alt="Xencia logo" />
         </span>
         <span class="brand-text">
-          <h1>Gist Money</h1>
+          <h1>Xencia</h1>
           <span class="brand-sub">
-            <span>v1.0.0</span>
+            <span>v1.0.1</span>
             <span class="dot-sep" aria-hidden="true"></span>
             <span>Android 8.0+</span>
           </span>
@@ -697,12 +703,12 @@
             </p>
 
             <div class="spec-well">
-              <span class="spec-label">Package: <strong>GistMoney.apk</strong> (Universal arm64 + armeabi + x86_64)</span>
+              <span class="spec-label">Package: <strong>Xencia.apk</strong> (Universal arm64 + armeabi + x86_64)</span>
               <span class="spec-val">73.8 MB</span>
             </div>
 
             <div class="cta-row">
-              <a class="download-btn" href="/gist-money.apk" download="GistMoney.apk">
+              <a class="download-btn" href="/xencia.apk" download="Xencia.apk">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
@@ -715,12 +721,12 @@
                   <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                   <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                 </svg>
-                <span id="copyHashLabel">SHA-256: 0F2510F5…</span>
+                <span id="copyHashLabel" aria-live="polite">Copy SHA-256</span>
               </button>
             </div>
 
             <div class="direct-line">
-              <span>Direct link: <a href="/gist-money.apk">anicondilya.vercel.app/gist-money.apk</a></span>
+              <span>Direct link: <a href="/xencia.apk">Xencia.apk</a></span>
               <span>Local SQLite (Drift) + Firebase Sync</span>
             </div>
           </div>
@@ -799,7 +805,7 @@
           <ol class="install-list">
             <li>
               <span class="step-num">1</span>
-              <span>Tap <strong>Download APK</strong> above to save <code>GistMoney.apk</code>.</span>
+              <span>Tap <strong>Download APK</strong> above to save <code>Xencia.apk</code>.</span>
             </li>
             <li>
               <span class="step-num">2</span>
@@ -815,32 +821,33 @@
 
       <aside class="preview-col" aria-label="App screenshots">
         <div class="seg-bar" role="tablist" aria-label="App screen preview">
-          <button class="seg-btn" role="tab" aria-selected="true" data-img="/screens/home.png" data-caption="Home: Cash Flow, Make it yours checklist & spending donut">Home</button>
-          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/analysis.png" data-caption="Analysis: Period summary, Budget prompt & Categories">Analysis</button>
-          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/stats.png" data-caption="Insights: Financial trends, Payment modes & Averages">Stats</button>
-          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/alerts.png" data-caption="Notifications: Daily reminder, Weekly digest & Smart dues">Alerts</button>
-          <button class="seg-btn" role="tab" aria-selected="false" data-img="/screens/more.png" data-caption="More: Google cloud sync status, Views & Settings">More</button>
+          <button class="seg-btn" id="tab-home" type="button" role="tab" aria-controls="previewPanel" aria-selected="true" data-img="/screens/home.png" data-caption="Home: Cash Flow, Make it yours checklist &amp; spending donut">Home</button>
+          <button class="seg-btn" id="tab-analysis" type="button" role="tab" aria-controls="previewPanel" aria-selected="false" tabindex="-1" data-img="/screens/analysis.png" data-caption="Analysis: Period summary, Budget prompt &amp; Categories">Analysis</button>
+          <button class="seg-btn" id="tab-stats" type="button" role="tab" aria-controls="previewPanel" aria-selected="false" tabindex="-1" data-img="/screens/stats.png" data-caption="Insights: Financial trends, Payment modes &amp; Averages">Stats</button>
+          <button class="seg-btn" id="tab-alerts" type="button" role="tab" aria-controls="previewPanel" aria-selected="false" tabindex="-1" data-img="/screens/alerts.png" data-caption="Notifications: Daily reminder, Weekly digest &amp; Smart dues">Alerts</button>
+          <button class="seg-btn" id="tab-more" type="button" role="tab" aria-controls="previewPanel" aria-selected="false" tabindex="-1" data-img="/screens/more.png" data-caption="More: Google cloud sync status, Views &amp; Settings">More</button>
         </div>
 
-        <div class="phone-frame">
-          <div class="phone-screen">
-            <img id="previewImg" src="/screens/home.png" alt="Gist Money Home screen" />
+        <div id="previewPanel" role="tabpanel" aria-labelledby="tab-home" tabindex="0">
+          <div class="phone-frame">
+            <div class="phone-screen">
+              <img id="previewImg" src="/screens/home.png" alt="Xencia Home screen" />
+            </div>
           </div>
+          <p class="preview-caption" id="previewCaption">
+            Home: Cash Flow, Make it yours checklist &amp; spending donut
+          </p>
         </div>
-
-        <p class="preview-caption" id="previewCaption">
-          Home: Cash Flow, Make it yours checklist &amp; spending donut
-        </p>
       </aside>
     </main>
 
     <div class="sha-bar">
-      <span><strong>SHA-256:</strong> 0F2510F5E7B996EAC2A8762201C799F8E263C5277DA392263D5C2AA2B5830B4C</span>
+      <span><strong>SHA-256:</strong> <span id="apkHash">168A2C9275B4B1960C084330AAF49575747FEEA74E9854E3879129AB5AAE9A89</span></span>
       <span>Signed release build · Min SDK 26 (Android 8.0)</span>
     </div>
 
     <footer>
-      <span>Gist Money · Built with Flutter &amp; Drift</span>
+      <span>Xencia · Built with Flutter &amp; Drift</span>
       <a href="https://github.com/aquasimp/ExpenseTrackerClone" target="_blank" rel="noopener noreferrer">
         github.com/aquasimp/ExpenseTrackerClone
       </a>
@@ -849,30 +856,38 @@
 
   <script>
     (function () {
-      const fullHash = '0F2510F5E7B996EAC2A8762201C799F8E263C5277DA392263D5C2AA2B5830B4C';
+      const fullHash = document.getElementById('apkHash').textContent.trim();
       const copyBtn = document.getElementById('copyHashBtn');
       const copyLabel = document.getElementById('copyHashLabel');
+      let resetCopyLabel;
 
       copyBtn.addEventListener('click', async function () {
         try {
           await navigator.clipboard.writeText(fullHash);
-          copyLabel.textContent = 'SHA-256 Copied';
-          setTimeout(function () {
-            copyLabel.textContent = 'SHA-256: 0F2510F5…';
-          }, 1800);
-        } catch (_) {}
+          copyLabel.textContent = 'SHA-256 copied';
+        } catch (_) {
+          copyLabel.textContent = 'Could not copy';
+        }
+        clearTimeout(resetCopyLabel);
+        resetCopyLabel = setTimeout(function () {
+          copyLabel.textContent = 'Copy SHA-256';
+        }, 1800);
       });
 
       const tabs = Array.from(document.querySelectorAll('.seg-btn'));
       const previewImg = document.getElementById('previewImg');
       const previewCaption = document.getElementById('previewCaption');
+      const previewPanel = document.getElementById('previewPanel');
 
       function selectTab(tab) {
         tabs.forEach(function (t) {
-          t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          const selected = t === tab;
+          t.setAttribute('aria-selected', String(selected));
+          t.tabIndex = selected ? 0 : -1;
         });
+        previewPanel.setAttribute('aria-labelledby', tab.id);
         previewImg.src = tab.dataset.img;
-        previewImg.alt = 'Gist Money ' + tab.textContent.trim() + ' screen';
+        previewImg.alt = 'Xencia ' + tab.textContent.trim() + ' screen';
         previewCaption.textContent = tab.dataset.caption;
       }
 
@@ -881,17 +896,17 @@
           selectTab(tab);
         });
         tab.addEventListener('keydown', function (e) {
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            const next = tabs[(idx + 1) % tabs.length];
-            next.focus();
-            selectTab(next);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
-            prev.focus();
-            selectTab(prev);
-          }
+          const nextIndex = {
+            ArrowRight: (idx + 1) % tabs.length,
+            ArrowLeft: (idx - 1 + tabs.length) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1
+          }[e.key];
+          if (nextIndex === undefined) return;
+          e.preventDefault();
+          const next = tabs[nextIndex];
+          selectTab(next);
+          next.focus();
         });
       });
     })();

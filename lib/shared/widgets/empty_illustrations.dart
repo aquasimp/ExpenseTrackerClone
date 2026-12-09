@@ -110,7 +110,7 @@ class _ScrollArrowsPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Vector recreation of SS5's dark hero banner ("Import transactions to Gist Money").
+/// Vector recreation of SS5's dark hero banner ("Import transactions to Xencia").
 class ImportHeroBanner extends StatelessWidget {
   const ImportHeroBanner({super.key});
 
@@ -171,7 +171,7 @@ class ImportHeroBanner extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Gist Money',
+                            'Xencia',
                             style: AppTheme.titleStyle(
                               size: 21,
                               weight: FontWeight.w700,

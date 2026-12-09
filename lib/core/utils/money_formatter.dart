@@ -12,9 +12,8 @@ abstract final class MoneyFormatter {
     bool forceDecimals = false,
   }) {
     final isNegative = paise < 0;
-    final absPaise = paise.abs();
-    final rupees = absPaise ~/ 100;
-    final remPaise = absPaise % 100;
+    final rupees = (paise ~/ 100).abs();
+    final remPaise = paise.remainder(100).abs();
 
     final grouped = _formatIndianInt(rupees);
     final decimalPart = (remPaise != 0 || forceDecimals)
@@ -24,16 +23,15 @@ abstract final class MoneyFormatter {
     final prefix = isNegative
         ? '-'
         : (showPlusSign && paise > 0)
-            ? '+'
-            : '';
+        ? '+'
+        : '';
     return '$prefix$symbol$grouped$decimalPart';
   }
 
   /// Formats [paise] without currency symbol for text fields (e.g. `1250` or `1250.50`).
   static String formatPlainInput(int paise) {
-    final abs = paise.abs();
-    final rupees = abs ~/ 100;
-    final rem = abs % 100;
+    final rupees = (paise ~/ 100).abs();
+    final rem = paise.remainder(100).abs();
     if (rem == 0) return rupees.toString();
     final remStr = rem.toString().padLeft(2, '0');
     if (rem % 10 == 0) {
@@ -62,31 +60,18 @@ abstract final class MoneyFormatter {
     if (negative && !allowNegative) return null;
     if (s.isEmpty) return null;
 
+    if (!RegExp(r'^\d*\.?\d*$').hasMatch(s) || s == '.') return null;
+
     final parts = s.split('.');
-    if (parts.length > 2) return null;
-
-    final wholeStr = parts[0].isEmpty ? '0' : parts[0];
-    if (!RegExp(r'^\d+$').hasMatch(wholeStr)) return null;
-    final whole = int.tryParse(wholeStr);
-    if (whole == null) return null;
-
-    var paisePart = 0;
-    if (parts.length == 2) {
-      final frac = parts[1];
-      if (frac.isNotEmpty && !RegExp(r'^\d+$').hasMatch(frac)) return null;
-      if (frac.length == 1) {
-        paisePart = int.parse(frac) * 10;
-      } else if (frac.length >= 2) {
-        paisePart = int.parse(frac.substring(0, 2));
-        // Round half-up on 3rd decimal digit if present.
-        if (frac.length >= 3 && int.parse(frac[2]) >= 5) {
-          paisePart += 1;
-        }
-      }
+    final fraction = parts.length == 2 ? parts[1] : '';
+    final minorUnits = fraction.padRight(2, '0').substring(0, 2);
+    var magnitude = BigInt.parse('${parts[0]}$minorUnits');
+    if (fraction.length > 2 && int.parse(fraction[2]) >= 5) {
+      magnitude += BigInt.one;
     }
-
-    final total = whole * 100 + paisePart;
-    return negative ? -total : total;
+    final signed = negative ? -magnitude : magnitude;
+    // Parse the rounded value to reject amounts outside SQLite's integer range.
+    return int.tryParse(signed.toString());
   }
 
   static String _formatIndianInt(int value) {

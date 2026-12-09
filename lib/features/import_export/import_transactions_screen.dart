@@ -311,7 +311,7 @@ class _ImportTransactionsScreenState
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(filePath, mimeType: 'text/csv')],
-        text: 'Sample CSV template for Gist Money import',
+        text: 'Sample CSV template for Xencia import',
       ),
     );
   }

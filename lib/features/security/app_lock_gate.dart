@@ -152,7 +152,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text('Unlock Gist Money', style: AppTheme.titleStyle(size: 22)),
+                    Text('Unlock Xencia', style: AppTheme.titleStyle(size: 22)),
                     const SizedBox(height: 6),
                     Text(
                       'Enter your 4-digit PIN',

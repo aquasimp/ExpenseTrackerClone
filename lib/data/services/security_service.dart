@@ -30,7 +30,7 @@ abstract final class SecurityService {
   static Future<bool> authenticateBiometric() async {
     try {
       return await _auth.authenticate(
-        localizedReason: 'Unlock Gist Money to access your financial data',
+        localizedReason: 'Unlock Xencia to access your financial data',
         biometricOnly: false,
         persistAcrossBackgrounding: true,
       );

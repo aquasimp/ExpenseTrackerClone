@@ -15,6 +15,7 @@ import 'package:gist_money/features/home/home_screen.dart';
 import 'package:gist_money/features/import_export/import_transactions_screen.dart';
 import 'package:gist_money/features/more/more_screen.dart';
 import 'package:gist_money/features/notifications/notifications_screen.dart';
+import 'package:gist_money/features/transactions/add_edit_transaction_screen.dart';
 import 'package:gist_money/shared/widgets/empty_illustrations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,6 +151,24 @@ void main() {
   });
 
   group('UI Parity & Glitch Regression Widget Tests', () {
+    testWidgets('Editing an unavailable transaction shows a message instead of a spinner', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      await db.getActiveTransactions();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const MaterialApp(
+            home: AddEditTransactionScreen(transactionId: 'missing-id'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('This transaction is no longer available.'), findsOneWidget);
+      expect(find.byTooltip('Save transaction'), findsNothing);
+      await _unmountAndClose(tester, db);
+    });
+
     testWidgets('ImportTransactionsScreen hero banner renders at 360dp without overlap or overflow', (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1.0;
@@ -169,7 +188,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Import transactions to'), findsOneWidget);
-      expect(find.text('Gist Money'), findsOneWidget);
+      expect(find.text('Xencia'), findsOneWidget);
 
       final bannerPaintBox = tester.getRect(
         find.descendant(
@@ -177,7 +196,7 @@ void main() {
           matching: find.byType(CustomPaint),
         ).first,
       );
-      final titleBox = tester.getRect(find.text('Gist Money'));
+      final titleBox = tester.getRect(find.text('Xencia'));
       expect(bannerPaintBox.right <= titleBox.left, isTrue);
       expect(tester.takeException(), isNull);
 

@@ -68,7 +68,7 @@ abstract final class ExportService {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(path, mimeType: 'text/csv')],
-          text: 'Gist Money export ($title)',
+          text: 'Xencia export ($title)',
         ),
       );
       return;
@@ -118,7 +118,7 @@ abstract final class ExportService {
                   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ),
           ],
-          text: 'Gist Money XLSX export ($title)',
+          text: 'Xencia XLSX export ($title)',
         ),
       );
       return;
@@ -132,7 +132,7 @@ abstract final class ExportService {
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(path, mimeType: 'application/pdf')],
-        text: 'Gist Money PDF report ($title)',
+        text: 'Xencia PDF report ($title)',
       ),
     );
   }
@@ -217,7 +217,7 @@ abstract final class ExportService {
         margin: const pw.EdgeInsets.all(28),
         build: (ctx) => [
           pw.Text(
-            'Gist Money — Transaction Report',
+            'Xencia — Transaction Report',
             style: pw.TextStyle(
               fontSize: 18,
               fontWeight: pw.FontWeight.bold,

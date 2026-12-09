@@ -632,7 +632,7 @@ class SettingsScreen extends ConsumerWidget {
       if (latest == null) {
         messenger.showSnackBar(
           const SnackBar(
-            content: Text('No Gist Money backup found in Google Drive appDataFolder.'),
+            content: Text('No Xencia backup found in Google Drive appDataFolder.'),
           ),
         );
         return;

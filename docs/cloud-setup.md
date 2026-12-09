@@ -1,4 +1,4 @@
-# Gist Money cloud setup
+# Xencia cloud setup
 
 Guest records stay on the device. Use this guide to enable Google sign-in, Firestore sync or manual Drive backup for your own Android build.
 

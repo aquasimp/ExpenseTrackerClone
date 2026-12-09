@@ -233,7 +233,7 @@ class _PrivacySecurityScreenState extends ConsumerState<PrivacySecurityScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'All financial records and PIN hashes are stored locally on your device. Gist Money never runs third-party analytics or ad trackers.',
+                    'All financial records and PIN hashes are stored locally on your device. Xencia never runs third-party analytics or ad trackers.',
                     style: AppTheme.bodyStyle(
                       size: 12.5,
                       color: AppColors.textSecondary,

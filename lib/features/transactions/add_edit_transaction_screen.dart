@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -52,7 +53,8 @@ class _AddEditTransactionScreenState
   final List<String> _removedAttachmentIds = [];
   final List<PickedCompressedAttachment> _newAttachments = [];
 
-  bool _loadedEdit = false;
+  Transaction? _originalTransaction;
+  String? _loadError;
   bool _saving = false;
 
   bool get _isEditing => widget.transactionId != null;
@@ -74,25 +76,35 @@ class _AddEditTransactionScreenState
   }
 
   Future<void> _loadTransaction() async {
-    final db = ref.read(appDatabaseProvider);
-    final txn = await db.getTransactionById(widget.transactionId!);
-    if (txn == null || !mounted) return;
-    final atts = await db.getAttachmentsForTransaction(txn.id);
-    if (!mounted) return;
-    setState(() {
-      _type = txn.type;
-      _dateTime = DateTime.fromMillisecondsSinceEpoch(txn.dateTimeMs);
-      _amountCtrl.text = MoneyFormatter.formatPlainInput(txn.amountPaise);
-      _accountId = txn.accountId;
-      _toAccountId = txn.toAccountId;
-      _categoryId = txn.categoryId;
-      _noteCtrl.text = txn.note ?? '';
-      _selectedTagIds
-        ..clear()
-        ..addAll(decodeTagIds(txn.tagIdsJson));
-      _existingAttachments = atts;
-      _loadedEdit = true;
-    });
+    try {
+      final db = ref.read(appDatabaseProvider);
+      final txn = await db.getTransactionById(widget.transactionId!);
+      if (!mounted) return;
+      if (txn == null) {
+        setState(() => _loadError = 'This transaction is no longer available.');
+        return;
+      }
+      final atts = await db.getAttachmentsForTransaction(txn.id);
+      if (!mounted) return;
+      setState(() {
+        _type = txn.type;
+        _dateTime = DateTime.fromMillisecondsSinceEpoch(txn.dateTimeMs);
+        _amountCtrl.text = MoneyFormatter.formatPlainInput(txn.amountPaise);
+        _accountId = txn.accountId;
+        _toAccountId = txn.toAccountId;
+        _categoryId = txn.categoryId;
+        _noteCtrl.text = txn.note ?? '';
+        _selectedTagIds
+          ..clear()
+          ..addAll(decodeTagIds(txn.tagIdsJson));
+        _existingAttachments = atts;
+        _originalTransaction = txn;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loadError = 'Could not load this transaction.');
+      }
+    }
   }
 
   @override
@@ -105,6 +117,21 @@ class _AddEditTransactionScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_isEditing && _originalTransaction == null) {
+      final error = _loadError;
+      return Scaffold(
+        appBar: AppBar(title: const Text('Edit transaction')),
+        body: Center(
+          child: error == null
+              ? const CircularProgressIndicator()
+              : Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(error, textAlign: TextAlign.center),
+                ),
+        ),
+      );
+    }
+
     final currencySymbol = ref.watch(currencySymbolProvider);
     final defaultAccountId = ref.watch(defaultAccountIdProvider);
     final accounts =
@@ -114,31 +141,37 @@ class _AddEditTransactionScreenState
     final tags = ref.watch(tagsStreamProvider).asData?.value ?? const [];
 
     // Ensure defaults once streams arrive
-    final effectiveAccountId = _accountId ??
+    final effectiveAccountId =
+        _accountId ??
         (accounts.any((a) => a.id == defaultAccountId)
             ? defaultAccountId
-            : (accounts.isNotEmpty ? accounts.first.id : SeedIds.cashAccountId));
+            : (accounts.isNotEmpty
+                  ? accounts.first.id
+                  : SeedIds.cashAccountId));
 
-    final effectiveToAccountId = _toAccountId ??
+    final effectiveToAccountId =
+        _toAccountId ??
         accounts.where((a) => a.id != effectiveAccountId).firstOrNull?.id;
 
     final filteredCats = categories
         .where((c) => c.type == _type || c.type == 'both')
         .toList(growable: false);
 
-    final effectiveCatId = _categoryId != null &&
-            filteredCats.any((c) => c.id == _categoryId)
+    final effectiveCatId =
+        _categoryId != null && filteredCats.any((c) => c.id == _categoryId)
         ? _categoryId!
         : (filteredCats.any((c) => c.id == SeedIds.catOthers)
-            ? SeedIds.catOthers
-            : (filteredCats.isNotEmpty
-                ? filteredCats.first.id
-                : SeedIds.catOthers));
+              ? SeedIds.catOthers
+              : (filteredCats.isNotEmpty
+                    ? filteredCats.first.id
+                    : SeedIds.catOthers));
 
-    final selectedCat =
-        categories.where((c) => c.id == effectiveCatId).firstOrNull;
-    final selectedAccount =
-        accounts.where((a) => a.id == effectiveAccountId).firstOrNull;
+    final selectedCat = categories
+        .where((c) => c.id == effectiveCatId)
+        .firstOrNull;
+    final selectedAccount = accounts
+        .where((a) => a.id == effectiveAccountId)
+        .firstOrNull;
     final selectedToAccount = effectiveToAccountId == null
         ? null
         : accounts.where((a) => a.id == effectiveToAccountId).firstOrNull;
@@ -151,6 +184,7 @@ class _AddEditTransactionScreenState
         width: 58,
         height: 58,
         child: FloatingActionButton(
+          tooltip: 'Save transaction',
           backgroundColor: AppColors.primaryButtonBg,
           foregroundColor: AppColors.primaryButtonFg,
           shape: const CircleBorder(),
@@ -158,10 +192,10 @@ class _AddEditTransactionScreenState
           onPressed: _saving
               ? null
               : () => _save(
-                    effectiveAccountId: effectiveAccountId,
-                    effectiveToAccountId: effectiveToAccountId,
-                    effectiveCategoryId: effectiveCatId,
-                  ),
+                  effectiveAccountId: effectiveAccountId,
+                  effectiveToAccountId: effectiveToAccountId,
+                  effectiveCategoryId: effectiveCatId,
+                ),
           child: _saving
               ? const SizedBox(
                   width: 22,
@@ -175,432 +209,431 @@ class _AddEditTransactionScreenState
         ),
       ),
       body: SafeArea(
-        child: (_isEditing && !_loadedEdit)
-            ? const Center(child: CircularProgressIndicator())
-            : SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, 10, 16, 96 + bottomPad),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 10, 16, 96 + bottomPad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header row matching SS7
+              Row(
+                children: [
+                  _CircleBackButton(onTap: () => context.pop()),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      _isEditing ? 'Edit transaction' : 'Add transaction',
+                      style: AppTheme.titleStyle(
+                        size: 21,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (_isEditing)
+                    IconButton(
+                      onPressed: _confirmDelete,
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.expense,
+                      ),
+                      tooltip: 'Delete transaction',
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              // Segmented Expense | Income | Transfer pill
+              _TypeSegmentedBar(
+                selected: _type,
+                onChanged: (next) => setState(() => _type = next),
+              ),
+              const SizedBox(height: 22),
+
+              // Date & Time row matching SS7
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: _pickDate,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_month_outlined,
+                              color: AppColors.textSecondary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 14),
+                            Flexible(
+                              child: Text(
+                                DateFormatter.formatDate(_dateTime),
+                                style: AppTheme.titleStyle(
+                                  size: 16.5,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: InkWell(
+                      onTap: _pickTime,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.access_time_rounded,
+                              color: AppColors.textSecondary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 14),
+                            Flexible(
+                              child: Text(
+                                DateFormatter.formatTime(_dateTime),
+                                style: AppTheme.titleStyle(
+                                  size: 16.5,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+
+              // Amount label & field matching SS7
+              Padding(
+                padding: const EdgeInsets.only(left: 34),
+                child: Text(
+                  'Amount',
+                  style: AppTheme.bodyStyle(
+                    size: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 34,
+                    child: Text(
+                      currencySymbol,
+                      style: AppTheme.titleStyle(
+                        size: 24,
+                        weight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _amountCtrl,
+                      focusNode: _amountFocus,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        TextInputFormatter.withFunction(
+                          (oldValue, newValue) =>
+                              RegExp(r'^\d*\.?\d{0,2}$').hasMatch(newValue.text)
+                              ? newValue
+                              : oldValue,
+                        ),
+                      ],
+                      style: AppTheme.amountStyle(
+                        size: 34,
+                        weight: FontWeight.w600,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '0',
+                        hintStyle: AppTheme.amountStyle(
+                          size: 34,
+                          weight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                        ),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _openCalculator,
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: AppColors.surfaceElevated,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.calculate_outlined,
+                        color: AppColors.textSecondary,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              if (_type != 'transfer') ...[
+                _PickerRow(
+                  label: 'Category',
+                  value: selectedCat?.name ?? 'Others',
+                  leading: Icon(
+                    CategoryIcons.fromKey(selectedCat?.iconKey ?? 'others'),
+                    color: selectedCat != null
+                        ? Color(selectedCat.colorHex)
+                        : AppColors.textSecondary,
+                    size: 22,
+                  ),
+                  onTap: () => _pickCategory(filteredCats, effectiveCatId),
+                ),
+                const SizedBox(height: 16),
+                _PickerRow(
+                  label: 'Payment mode',
+                  value: selectedAccount?.name ?? 'Cash',
+                  leading: Icon(
+                    _accountIcon(selectedAccount?.type ?? 'cash'),
+                    color: AppColors.textSecondary,
+                    size: 22,
+                  ),
+                  onTap: () => _pickAccount(
+                    accounts: accounts,
+                    selectedId: effectiveAccountId,
+                    title: 'Select payment mode',
+                    onSelect: (id) => setState(() => _accountId = id),
+                  ),
+                ),
+              ] else ...[
+                _PickerRow(
+                  label: 'From account',
+                  value: selectedAccount?.name ?? 'Cash',
+                  leading: Icon(
+                    _accountIcon(selectedAccount?.type ?? 'cash'),
+                    color: AppColors.expense,
+                    size: 22,
+                  ),
+                  onTap: () => _pickAccount(
+                    accounts: accounts,
+                    selectedId: effectiveAccountId,
+                    title: 'Transfer from',
+                    onSelect: (id) => setState(() => _accountId = id),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _PickerRow(
+                  label: 'To account',
+                  value: selectedToAccount?.name ?? 'Select account',
+                  leading: Icon(
+                    _accountIcon(selectedToAccount?.type ?? 'bank'),
+                    color: AppColors.income,
+                    size: 22,
+                  ),
+                  onTap: () => _pickAccount(
+                    accounts: accounts,
+                    selectedId: effectiveToAccountId,
+                    title: 'Transfer to',
+                    onSelect: (id) => setState(() => _toAccountId = id),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 24),
+              Text(
+                'Other details',
+                style: AppTheme.titleStyle(size: 15.5, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+
+              // Write a note row matching SS7
+              Row(
+                children: [
+                  const Icon(
+                    Icons.notes_rounded,
+                    color: AppColors.textSecondary,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: TextField(
+                      controller: _noteCtrl,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: AppTheme.bodyStyle(size: 15.5),
+                      decoration: InputDecoration(
+                        hintText: 'Write a note',
+                        hintStyle: AppTheme.bodyStyle(
+                          size: 15.5,
+                          color: AppColors.textHint,
+                        ),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Add tags header + ? help button
+              Row(
+                children: [
+                  const Icon(
+                    Icons.tag_rounded,
+                    color: AppColors.textSecondary,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      'Add tags',
+                      style: AppTheme.bodyStyle(
+                        size: 15,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _showTagsHelp,
+                    icon: const Icon(
+                      Icons.help_outline_rounded,
+                      color: AppColors.textSecondary,
+                      size: 21,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 34),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    // Header row matching SS7
-                    Row(
-                      children: [
-                        _CircleBackButton(onTap: () => context.pop()),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            _isEditing ? 'Edit transaction' : 'Add transaction',
-                            style: AppTheme.titleStyle(
-                              size: 21,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (_isEditing)
-                          IconButton(
-                            onPressed: _confirmDelete,
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              color: AppColors.expense,
-                            ),
-                            tooltip: 'Delete transaction',
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Segmented Expense | Income | Transfer pill
-                    _TypeSegmentedBar(
-                      selected: _type,
-                      onChanged: (next) => setState(() => _type = next),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // Date & Time row matching SS7
-                    Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: _pickDate,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.calendar_month_outlined,
-                                    color: AppColors.textSecondary,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Text(
-                                    DateFormatter.formatDate(_dateTime),
-                                    style: AppTheme.titleStyle(
-                                      size: 16.5,
-                                      weight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: InkWell(
-                            onTap: _pickTime,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.access_time_rounded,
-                                    color: AppColors.textSecondary,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Text(
-                                    DateFormatter.formatTime(_dateTime),
-                                    style: AppTheme.titleStyle(
-                                      size: 16.5,
-                                      weight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-
-                    // Amount label & field matching SS7
-                    Padding(
-                      padding: const EdgeInsets.only(left: 34),
-                      child: Text(
-                        'Amount',
+                    for (final tag in tags)
+                      _TagSelectChip(
+                        tag: tag,
+                        selected: _selectedTagIds.contains(tag.id),
+                        onTap: () {
+                          setState(() {
+                            if (_selectedTagIds.contains(tag.id)) {
+                              _selectedTagIds.remove(tag.id);
+                            } else {
+                              _selectedTagIds.add(tag.id);
+                            }
+                          });
+                        },
+                      ),
+                    ActionChip(
+                      backgroundColor: AppColors.cardBg,
+                      side: const BorderSide(color: AppColors.cardBorder),
+                      shape: const StadiumBorder(),
+                      label: Text(
+                        '+ New tag',
                         style: AppTheme.bodyStyle(
                           size: 13,
                           color: AppColors.textSecondary,
                         ),
                       ),
+                      onPressed: _createTagOnTheFly,
                     ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 34,
-                          child: Text(
-                            currencySymbol,
-                            style: AppTheme.titleStyle(
-                              size: 24,
-                              weight: FontWeight.w500,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _amountCtrl,
-                            focusNode: _amountFocus,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^\d*\.?\d{0,2}'),
-                              ),
-                            ],
-                            style: AppTheme.amountStyle(
-                              size: 34,
-                              weight: FontWeight.w600,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: '0',
-                              hintStyle: AppTheme.amountStyle(
-                                size: 34,
-                                weight: FontWeight.w500,
-                                color: AppColors.textSecondary,
-                              ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 4,
-                              ),
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: _openCalculator,
-                          customBorder: const CircleBorder(),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: const BoxDecoration(
-                              color: AppColors.surfaceElevated,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.calculate_outlined,
-                              color: AppColors.textSecondary,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    if (_type != 'transfer') ...[
-                      _PickerRow(
-                        label: 'Category',
-                        value: selectedCat?.name ?? 'Others',
-                        leading: Icon(
-                          CategoryIcons.fromKey(selectedCat?.iconKey ?? 'others'),
-                          color: selectedCat != null
-                              ? Color(selectedCat.colorHex)
-                              : AppColors.textSecondary,
-                          size: 22,
-                        ),
-                        onTap: () => _pickCategory(filteredCats, effectiveCatId),
-                      ),
-                      const SizedBox(height: 16),
-                      _PickerRow(
-                        label: 'Payment mode',
-                        value: selectedAccount?.name ?? 'Cash',
-                        leading: Icon(
-                          _accountIcon(selectedAccount?.type ?? 'cash'),
-                          color: AppColors.textSecondary,
-                          size: 22,
-                        ),
-                        onTap: () => _pickAccount(
-                          accounts: accounts,
-                          selectedId: effectiveAccountId,
-                          title: 'Select payment mode',
-                          onSelect: (id) => setState(() => _accountId = id),
-                        ),
-                      ),
-                    ] else ...[
-                      _PickerRow(
-                        label: 'From account',
-                        value: selectedAccount?.name ?? 'Cash',
-                        leading: Icon(
-                          _accountIcon(selectedAccount?.type ?? 'cash'),
-                          color: AppColors.expense,
-                          size: 22,
-                        ),
-                        onTap: () => _pickAccount(
-                          accounts: accounts,
-                          selectedId: effectiveAccountId,
-                          title: 'Transfer from',
-                          onSelect: (id) => setState(() => _accountId = id),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _PickerRow(
-                        label: 'To account',
-                        value: selectedToAccount?.name ?? 'Select account',
-                        leading: Icon(
-                          _accountIcon(selectedToAccount?.type ?? 'bank'),
-                          color: AppColors.income,
-                          size: 22,
-                        ),
-                        onTap: () => _pickAccount(
-                          accounts: accounts,
-                          selectedId: effectiveToAccountId,
-                          title: 'Transfer to',
-                          onSelect: (id) => setState(() => _toAccountId = id),
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 24),
-                    Text(
-                      'Other details',
-                      style: AppTheme.titleStyle(
-                        size: 15.5,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Write a note row matching SS7
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.notes_rounded,
-                          color: AppColors.textSecondary,
-                          size: 21,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: TextField(
-                            controller: _noteCtrl,
-                            textCapitalization: TextCapitalization.sentences,
-                            style: AppTheme.bodyStyle(size: 15.5),
-                            decoration: InputDecoration(
-                              hintText: 'Write a note',
-                              hintStyle: AppTheme.bodyStyle(
-                                size: 15.5,
-                                color: AppColors.textHint,
-                              ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 8),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Add tags header + ? help button
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.tag_rounded,
-                          color: AppColors.textSecondary,
-                          size: 21,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            'Add tags',
-                            style: AppTheme.bodyStyle(
-                              size: 15,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _showTagsHelp,
-                          icon: const Icon(
-                            Icons.help_outline_rounded,
-                            color: AppColors.textSecondary,
-                            size: 21,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 34),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final tag in tags)
-                            _TagSelectChip(
-                              tag: tag,
-                              selected: _selectedTagIds.contains(tag.id),
-                              onTap: () {
-                                setState(() {
-                                  if (_selectedTagIds.contains(tag.id)) {
-                                    _selectedTagIds.remove(tag.id);
-                                  } else {
-                                    _selectedTagIds.add(tag.id);
-                                  }
-                                });
-                              },
-                            ),
-                          ActionChip(
-                            backgroundColor: AppColors.cardBg,
-                            side: const BorderSide(color: AppColors.cardBorder),
-                            shape: const StadiumBorder(),
-                            label: Text(
-                              '+ New tag',
-                              style: AppTheme.bodyStyle(
-                                size: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            onPressed: _createTagOnTheFly,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Add attachment row matching SS7
-                    InkWell(
-                      onTap: _pickAttachmentSheet,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.attach_file_rounded,
-                              color: AppColors.textSecondary,
-                              size: 21,
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Text(
-                                'Add attachment',
-                                style: AppTheme.bodyStyle(
-                                  size: 15.5,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppColors.textSecondary,
-                              size: 22,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    if (_existingAttachments.isNotEmpty ||
-                        _newAttachments.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 34),
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            for (final att in _existingAttachments)
-                              _AttachmentThumb(
-                                path: att.localPath,
-                                onTap: () =>
-                                    PinchImageViewer.open(context, att.localPath),
-                                onRemove: () {
-                                  setState(() {
-                                    _existingAttachments.remove(att);
-                                    _removedAttachmentIds.add(att.id);
-                                  });
-                                },
-                              ),
-                            for (final att in _newAttachments)
-                              _AttachmentThumb(
-                                path: att.localPath,
-                                onTap: () =>
-                                    PinchImageViewer.open(context, att.localPath),
-                                onRemove: () {
-                                  setState(() {
-                                    _newAttachments.remove(att);
-                                  });
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
+              const SizedBox(height: 18),
+
+              // Add attachment row matching SS7
+              InkWell(
+                onTap: _pickAttachmentSheet,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.attach_file_rounded,
+                        color: AppColors.textSecondary,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          'Add attachment',
+                          style: AppTheme.bodyStyle(
+                            size: 15.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textSecondary,
+                        size: 22,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              if (_existingAttachments.isNotEmpty ||
+                  _newAttachments.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(left: 34),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final att in _existingAttachments)
+                        _AttachmentThumb(
+                          path: att.localPath,
+                          onTap: () =>
+                              PinchImageViewer.open(context, att.localPath),
+                          onRemove: () {
+                            setState(() {
+                              _existingAttachments.remove(att);
+                              _removedAttachmentIds.add(att.id);
+                            });
+                          },
+                        ),
+                      for (final att in _newAttachments)
+                        _AttachmentThumb(
+                          path: att.localPath,
+                          onTap: () =>
+                              PinchImageViewer.open(context, att.localPath),
+                          onRemove: () {
+                            setState(() {
+                              _newAttachments.remove(att);
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -623,7 +656,7 @@ class _AddEditTransactionScreenState
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       _dateTime = DateTime(
         picked.year,
@@ -640,7 +673,7 @@ class _AddEditTransactionScreenState
       context: context,
       initialTime: TimeOfDay.fromDateTime(_dateTime),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       _dateTime = DateTime(
         _dateTime.year,
@@ -662,7 +695,10 @@ class _AddEditTransactionScreenState
     }
   }
 
-  Future<void> _pickCategory(List<Category> initialCats, String currentId) async {
+  Future<void> _pickCategory(
+    List<Category> initialCats,
+    String currentId,
+  ) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -673,15 +709,15 @@ class _AddEditTransactionScreenState
           builder: (ctx, setSheetState) {
             return Consumer(
               builder: (ctx, sheetRef, _) {
-                final allCats = sheetRef
-                        .watch(categoriesStreamProvider)
-                        .asData
-                        ?.value ??
+                final allCats =
+                    sheetRef.watch(categoriesStreamProvider).asData?.value ??
                     initialCats;
                 final cats = allCats
-                    .where((c) =>
-                        (c.type == _type || c.type == 'both') &&
-                        c.name.toLowerCase().contains(search.toLowerCase()))
+                    .where(
+                      (c) =>
+                          (c.type == _type || c.type == 'both') &&
+                          c.name.toLowerCase().contains(search.toLowerCase()),
+                    )
                     .toList(growable: false);
 
                 return SafeArea(
@@ -704,8 +740,7 @@ class _AddEditTransactionScreenState
                                 style: AppTheme.titleStyle(size: 18),
                               ),
                               TextButton.icon(
-                                onPressed: () =>
-                                    _createCategoryOnTheFly(ctx),
+                                onPressed: () => _createCategoryOnTheFly(ctx),
                                 icon: const Icon(Icons.add_rounded, size: 18),
                                 label: const Text('Create new'),
                               ),
@@ -818,7 +853,10 @@ class _AddEditTransactionScreenState
                                 color: color,
                                 shape: BoxShape.circle,
                                 border: selectedColor == color
-                                    ? Border.all(color: Colors.white, width: 2.5)
+                                    ? Border.all(
+                                        color: Colors.white,
+                                        width: 2.5,
+                                      )
                                     : null,
                               ),
                             ),
@@ -876,7 +914,9 @@ class _AddEditTransactionScreenState
                   onPressed: () async {
                     final name = nameCtrl.text.trim();
                     if (name.isEmpty) return;
-                    final id = await ref.read(appDatabaseProvider).upsertCategory(
+                    final id = await ref
+                        .read(appDatabaseProvider)
+                        .upsertCategory(
                           name: name,
                           type: _type == 'income' ? 'income' : 'expense',
                           iconKey: selectedIcon,
@@ -934,15 +974,18 @@ class _AddEditTransactionScreenState
                             ? AppColors.surfaceElevated
                             : Colors.transparent,
                         leading: CircleAvatar(
-                          backgroundColor:
-                              Color(acc.colorHex).withValues(alpha: 0.2),
+                          backgroundColor: Color(acc.colorHex)
+                              .withValues(alpha: 0.2),
                           child: Icon(
                             _accountIcon(acc.type),
                             color: Color(acc.colorHex),
                             size: 20,
                           ),
                         ),
-                        title: Text(acc.name, style: AppTheme.bodyStyle(size: 15)),
+                        title: Text(
+                          acc.name,
+                          style: AppTheme.bodyStyle(size: 15),
+                        ),
                         subtitle: Text(
                           acc.type.replaceAll('_', ' ').toUpperCase(),
                           style: AppTheme.bodyStyle(
@@ -951,8 +994,10 @@ class _AddEditTransactionScreenState
                           ),
                         ),
                         trailing: isSel
-                            ? const Icon(Icons.check_rounded,
-                                color: AppColors.income)
+                            ? const Icon(
+                                Icons.check_rounded,
+                                color: AppColors.income,
+                              )
                             : null,
                         onTap: () {
                           onSelect(acc.id);
@@ -1004,8 +1049,7 @@ class _AddEditTransactionScreenState
                     children: [
                       for (final color in AppColors.categoryPalette)
                         GestureDetector(
-                          onTap: () =>
-                              setDlgState(() => selectedColor = color),
+                          onTap: () => setDlgState(() => selectedColor = color),
                           child: Container(
                             width: 26,
                             height: 26,
@@ -1035,7 +1079,9 @@ class _AddEditTransactionScreenState
                   onPressed: () async {
                     final n = nameCtrl.text.trim();
                     if (n.isEmpty) return;
-                    final id = await ref.read(appDatabaseProvider).upsertTag(
+                    final id = await ref
+                        .read(appDatabaseProvider)
+                        .upsertTag(
                           name: n,
                           emoji: emojiCtrl.text,
                           colorHex: selectedColor.toARGB32(),
@@ -1060,8 +1106,10 @@ class _AddEditTransactionScreenState
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Tags for deeper insights',
-            style: AppTheme.titleStyle(size: 18)),
+        title: Text(
+          'Tags for deeper insights',
+          style: AppTheme.titleStyle(size: 18),
+        ),
         content: Text(
           'Group transactions across categories — for example, track every meal, flight, and ticket for a "vacation 🌴" trip or separate "business" expenses.',
           style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
@@ -1110,9 +1158,9 @@ class _AddEditTransactionScreenState
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not attach image: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not attach image: $e')));
       }
     }
   }
@@ -1122,6 +1170,7 @@ class _AddEditTransactionScreenState
     required String? effectiveToAccountId,
     required String effectiveCategoryId,
   }) async {
+    if (_saving) return;
     final paise = MoneyFormatter.parseToPaise(_amountCtrl.text);
     if (paise == null || paise <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1134,22 +1183,25 @@ class _AddEditTransactionScreenState
       if (effectiveToAccountId == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Add a second account before making a transfer')),
+            content: Text('Add a second account before making a transfer'),
+          ),
         );
         return;
       }
       if (effectiveAccountId == effectiveToAccountId) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Source and destination accounts must differ')),
+            content: Text('Source and destination accounts must differ'),
+          ),
         );
         return;
       }
     }
 
     setState(() => _saving = true);
+    final db = ref.read(appDatabaseProvider);
+    final expenseDate = _type == 'expense' ? _dateTime : null;
     try {
-      final db = ref.read(appDatabaseProvider);
       await db.upsertTransaction(
         id: widget.transactionId,
         type: _type,
@@ -1160,20 +1212,36 @@ class _AddEditTransactionScreenState
         categoryId: _type == 'transfer' ? null : effectiveCategoryId,
         note: _noteCtrl.text,
         tagIds: _selectedTagIds.toList(),
+        scheduledTxnId: _originalTransaction?.scheduledTxnId,
+        lendingId: _originalTransaction?.lendingId,
         newAttachments: _newAttachments
-            .map((a) => (
-                  id: a.id,
-                  localPath: a.localPath,
-                  fileName: a.fileName,
-                  sizeBytes: a.sizeBytes,
-                ))
+            .map(
+              (a) => (
+                id: a.id,
+                localPath: a.localPath,
+                fileName: a.fileName,
+                sizeBytes: a.sizeBytes,
+              ),
+            )
             .toList(growable: false),
         removedAttachmentIds: _removedAttachmentIds,
       );
-      if (_type == 'expense') {
-        await AutomationService.evaluateBudgetsForMonth(db, _dateTime);
+      if (expenseDate != null) {
+        unawaited(
+          AutomationService.evaluateBudgetsForMonth(db, expenseDate).catchError(
+            (Object error, StackTrace stack) {
+              debugPrint('Could not check budget alerts: $error');
+            },
+          ),
+        );
       }
       if (mounted) context.pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the transaction.')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1183,7 +1251,10 @@ class _AddEditTransactionScreenState
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete transaction?', style: AppTheme.titleStyle(size: 18)),
+        title: Text(
+          'Delete transaction?',
+          style: AppTheme.titleStyle(size: 18),
+        ),
         content: Text(
           'This will remove the transaction and update your account balance.',
           style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
@@ -1240,10 +1311,7 @@ class _CircleBackButton extends StatelessWidget {
 }
 
 class _TypeSegmentedBar extends StatelessWidget {
-  const _TypeSegmentedBar({
-    required this.selected,
-    required this.onChanged,
-  });
+  const _TypeSegmentedBar({required this.selected, required this.onChanged});
 
   final String selected;
   final ValueChanged<String> onChanged;
@@ -1382,9 +1450,7 @@ class _TagSelectChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: selected
-              ? tagColor.withValues(alpha: 0.22)
-              : AppColors.cardBg,
+          color: selected ? tagColor.withValues(alpha: 0.22) : AppColors.cardBg,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: selected ? tagColor : AppColors.cardBorder,

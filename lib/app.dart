@@ -10,14 +10,14 @@ import 'package:gist_money/features/security/app_lock_gate.dart';
 import 'package:gist_money/router/app_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class GistMoneyApp extends ConsumerStatefulWidget {
-  const GistMoneyApp({super.key});
+class XenciaApp extends ConsumerStatefulWidget {
+  const XenciaApp({super.key});
 
   @override
-  ConsumerState<GistMoneyApp> createState() => _GistMoneyAppState();
+  ConsumerState<XenciaApp> createState() => _XenciaAppState();
 }
 
-class _GistMoneyAppState extends ConsumerState<GistMoneyApp> {
+class _XenciaAppState extends ConsumerState<XenciaApp> {
   @override
   void initState() {
     super.initState();
@@ -46,7 +46,7 @@ class _GistMoneyAppState extends ConsumerState<GistMoneyApp> {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
-      title: 'Gist Money',
+      title: 'Xencia',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
       darkTheme: AppTheme.darkTheme(),

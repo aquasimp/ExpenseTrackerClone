@@ -174,7 +174,7 @@ class NotificationService {
       id: kTestNotificationId,
       channelId: NotificationChannels.remindersId,
       channelName: 'Daily & Weekly Reminders',
-      title: 'Gist Money alerts are active',
+      title: 'Xencia alerts are active',
       body: 'You will receive budget warnings, bill due alerts, and scheduled reminders here.',
     );
   }
@@ -206,7 +206,7 @@ class NotificationService {
         await _plugin.zonedSchedule(
           id: kDailyReminderId,
           title: 'Log today\'s expenses',
-          body: 'Take 10 seconds to record any cash or UPI spending in Gist Money.',
+          body: 'Take 10 seconds to record any cash or UPI spending in Xencia.',
           scheduledDate: scheduled,
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
@@ -233,7 +233,7 @@ class NotificationService {
         await _plugin.zonedSchedule(
           id: kWeeklyDigestId,
           title: 'Weekly Spending Check-in',
-          body: 'Open Analysis in Gist Money to review this week\'s cash flow and category totals.',
+          body: 'Open Analysis in Xencia to review this week\'s cash flow and category totals.',
           scheduledDate: sunday,
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(

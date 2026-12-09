@@ -1,8 +1,8 @@
-# Gist Money
+# Xencia
 
 An Android expense tracker for rupee-denominated accounts. Enter a transaction as a guest and it stays in a local SQLite database, even offline. Amounts use integer paise so a total never depends on floating-point rounding.
 
-<img src="download-site/screens/home.png" alt="Gist Money home screen" width="265">
+<img src="download-site/screens/home.png" alt="Xencia home screen" width="265">
 
 ## Run on Android
 

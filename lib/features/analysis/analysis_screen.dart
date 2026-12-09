@@ -310,7 +310,9 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 90),
+                padding: EdgeInsets.only(
+                  bottom: 90 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
