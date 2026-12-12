@@ -35,10 +35,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/home',
-                builder: (context, state) => const HomeScreen(),
-              ),
+              GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
             ],
           ),
           StatefulShellBranch(
@@ -59,10 +56,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/more',
-                builder: (context, state) => const MoreScreen(),
-              ),
+              GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
             ],
           ),
         ],
@@ -166,18 +160,58 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _MainShellScaffold extends StatelessWidget {
+class _MainShellScaffold extends StatefulWidget {
   const _MainShellScaffold({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
+  State<_MainShellScaffold> createState() => _MainShellScaffoldState();
+}
+
+class _MainShellScaffoldState extends State<_MainShellScaffold>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    value: 1,
+  );
+  late final _ease = _entrance.drive(CurveTween(curve: Curves.easeOutCubic));
+  late int _tab = widget.navigationShell.currentIndex;
+
+  @override
+  void didUpdateWidget(_MainShellScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_tab != widget.navigationShell.currentIndex) {
+      _tab = widget.navigationShell.currentIndex;
+      if (!MediaQuery.disableAnimationsOf(context)) _entrance.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          Positioned.fill(child: navigationShell),
+          Positioned.fill(
+            child: FadeTransition(
+              opacity: _ease.drive(Tween(begin: 0.55, end: 1.0)),
+              child: SlideTransition(
+                position: _ease.drive(
+                  Tween(begin: const Offset(0, .025), end: Offset.zero),
+                ),
+                child: navigationShell,
+              ),
+            ),
+          ),
           Positioned(
             left: 0,
             right: 0,

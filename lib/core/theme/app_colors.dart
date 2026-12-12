@@ -14,8 +14,8 @@ abstract final class AppColors {
   // Text
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFF9EA2AA);
-  static const Color textSubtle = Color(0xFF5C6370);
-  static const Color textHint = Color(0xFF55565A);
+  static const Color textSubtle = Color(0xFF8D95A3);
+  static const Color textHint = Color(0xFF959CAB);
 
   // Buttons & controls
   static const Color primaryButtonBg = Color(0xFFFFFFFF);
@@ -23,7 +23,7 @@ abstract final class AppColors {
   static const Color pillActive = Color(0xFF2B2F3A);
 
   // Semantic amounts
-  static const Color expense = Color(0xFFC75B5B);
+  static const Color expense = Color(0xFFFF8888);
   static const Color income = Color(0xFF22C55E);
   static const Color warning = Color(0xFFF59E0B);
 
@@ -61,9 +61,9 @@ abstract final class AppColors {
   static const Color accentCash = Color(0xFF52B058);
 
   // Bottom bar
-  static const Color navActive = Color(0xFFFFFFFF);
-  static const Color navInactive = Color(0xFF6B7079);
+  static const Color navActive = Color(0xFF78F5D1);
+  static const Color navInactive = Color(0xFF979FAC);
 
   // Logo native backdrop
-  static const Color logoBg = Color(0xFF14151A);
+  static const Color logoBg = Color(0xFF10161F);
 }

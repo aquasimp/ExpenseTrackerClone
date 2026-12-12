@@ -9,7 +9,6 @@ import 'package:gist_money/data/providers/database_providers.dart';
 import 'package:gist_money/data/providers/home_dashboard_providers.dart';
 import 'package:gist_money/data/providers/release2_providers.dart';
 import 'package:gist_money/features/home/home_dashboard_sections.dart';
-import 'package:gist_money/shared/widgets/category_icon_badge.dart';
 import 'package:gist_money/shared/widgets/donut_chart_painter.dart';
 import 'package:gist_money/shared/widgets/transaction_list_tile.dart';
 import 'package:go_router/go_router.dart';
@@ -31,12 +30,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final currencySymbol = ref.watch(currencySymbolProvider);
     final settings = ref.watch(settingsMapProvider);
     final txnsAsync = ref.watch(transactionsStreamProvider);
-    final categories =
-        ref.watch(categoriesStreamProvider).asData?.value ?? const [];
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
-    final scheduledRules =
-        ref.watch(scheduledTxnsStreamProvider).asData?.value ?? const [];
+    final categories = ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final scheduledRules = ref.watch(scheduledTxnsStreamProvider).asData?.value ?? const [];
     final firstDow = ref.watch(firstDayOfWeekProvider);
     final datePattern = ref.watch(dateFormatPatternProvider);
     final cashFlowVisible = ref.watch(homeCashFlowVisibleProvider);
@@ -54,43 +50,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : txns.isEmpty
-              ? _HomeEmptyState(
-                  topPad: topPad,
-                  greeting: greeting,
-                  profileName: profileName,
-                  onSearch: () => context.push('/transactions?focus=1'),
-                  onAddExpense: () => context.push('/add-transaction?type=expense'),
-                  onImport: () => context.push('/import'),
-                )
-              : _HomePopulatedState(
-                  topPad: topPad,
-                  greeting: greeting,
-                  profileName: profileName,
-                  currencySymbol: currencySymbol,
-                  settings: settings,
-                  txns: txns,
-                  categories: categories,
-                  accounts: accounts,
-                  scheduledRules: scheduledRules,
-                  firstDow: firstDow,
-                  datePattern: datePattern,
-                  cashFlowVisible: cashFlowVisible,
-                  cashFlowRange: _cashFlowRange,
-                  layout: layout,
-                  selectedSliceId: _selectedSliceId,
-                  onSelectRange: (r) => setState(() => _cashFlowRange = r),
-                  onToggleCashFlowVisibility: () {
-                    ref.read(appDatabaseProvider).setSetting(
-                          'cash_flow_visible',
-                          cashFlowVisible ? 'false' : 'true',
-                        );
-                  },
-                  onSearch: () => context.push('/transactions?focus=1'),
-                  onSelectSlice: (slice) {
-                    setState(() => _selectedSliceId = slice?.id);
-                  },
-                  onCustomize: () => showCustomizeHomeSheet(context, ref, layout),
-                ),
+          ? _HomeEmptyState(
+              topPad: topPad,
+              greeting: greeting,
+              profileName: profileName,
+              onSearch: () => context.push('/transactions?focus=1'),
+              onAddExpense: () => context.push('/add-transaction?type=expense'),
+              onImport: () => context.push('/import'),
+            )
+          : _HomePopulatedState(
+              topPad: topPad,
+              greeting: greeting,
+              profileName: profileName,
+              currencySymbol: currencySymbol,
+              settings: settings,
+              txns: txns,
+              categories: categories,
+              accounts: accounts,
+              scheduledRules: scheduledRules,
+              firstDow: firstDow,
+              firstDom: ref.watch(firstDayOfMonthProvider),
+              datePattern: datePattern,
+              cashFlowVisible: cashFlowVisible,
+              cashFlowRange: _cashFlowRange,
+              layout: layout,
+              selectedSliceId: _selectedSliceId,
+              onSelectRange: (r) => setState(() => _cashFlowRange = r),
+              onToggleCashFlowVisibility: () {
+                ref
+                    .read(appDatabaseProvider)
+                    .setSetting('cash_flow_visible', cashFlowVisible ? 'false' : 'true');
+              },
+              onSearch: () => context.push('/transactions?focus=1'),
+              onSelectSlice: (slice) {
+                setState(() => _selectedSliceId = slice?.id);
+              },
+              onCustomize: () => showCustomizeHomeSheet(context, ref, layout),
+            ),
     );
   }
 }
@@ -110,18 +106,11 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: const BoxDecoration(
-            color: Color(0xFF3E4556),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.person_rounded,
-            color: Color(0xFFE7EAF0),
-            size: 30,
-          ),
+        IconButton(
+          tooltip: 'Profile and settings',
+          onPressed: () => context.go('/more'),
+          padding: EdgeInsets.zero,
+          icon: Image.asset('assets/images/app_logo.png', width: 46, height: 46),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -130,20 +119,14 @@ class _HomeHeader extends StatelessWidget {
             children: [
               Text(
                 greeting,
-                style: AppTheme.bodyStyle(
-                  size: 13.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTheme.bodyStyle(size: 13.5, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 1),
               Text(
                 profileName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTheme.titleStyle(
-                  size: 22,
-                  weight: FontWeight.w700,
-                ),
+                style: AppTheme.titleStyle(size: 22, weight: FontWeight.w700),
               ),
             ],
           ),
@@ -159,11 +142,7 @@ class _HomeHeader extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.cardBorder),
             ),
-            child: const Icon(
-              Icons.search_rounded,
-              color: AppColors.textPrimary,
-              size: 20,
-            ),
+            child: const Icon(Icons.search_rounded, color: AppColors.textPrimary, size: 20),
           ),
         ),
       ],
@@ -171,7 +150,7 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-/// Exact visual replication of SS6 when the user has 0 transactions.
+/// First-run guide with a sample spending breakdown.
 class _HomeEmptyState extends StatelessWidget {
   const _HomeEmptyState({
     required this.topPad,
@@ -192,79 +171,43 @@ class _HomeEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 118),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        topPad + 16,
+        16,
+        106 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       child: Column(
         children: [
-          _HomeHeader(
-            greeting: greeting,
-            profileName: profileName,
-            onSearch: onSearch,
-          ),
+          _HomeHeader(greeting: greeting, profileName: profileName, onSearch: onSearch),
           const SizedBox(height: 16),
-          // Dimmed preview donut card + stacked demo transaction cards with bottom fade
-          Stack(
-            children: [
-              Column(
-                children: [
-                  Opacity(
-                    opacity: 0.72,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: AppColors.donutCardBg,
-                        borderRadius: BorderRadius.circular(26),
-                        border: Border.all(
-                          color: AppColors.cardBorder.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      child: const SpendingDonutChart(
-                        slices: SpendingDonutChart.demoEmptySlices,
-                        height: 238,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _DemoStackedCards(),
-                ],
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: AppColors.cardBorder),
+              gradient: const RadialGradient(
+                radius: .9,
+                colors: [Color(0xFF202F36), AppColors.donutCardBg],
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 98,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.scaffoldBg.withValues(alpha: 0.0),
-                          AppColors.scaffoldBg.withValues(alpha: 0.80),
-                          AppColors.scaffoldBg,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
+            child: const SpendingDonutChart(
+              slices: SpendingDonutChart.demoEmptySlices,
+              centerSubtitle: 'Preview',
+              height: 238,
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 26),
           Text(
             'Start with your first expense.',
             textAlign: TextAlign.center,
-            style: AppTheme.titleStyle(
-              size: 22,
-              weight: FontWeight.w700,
-            ),
+            style: AppTheme.titleStyle(size: 22, weight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Text(
-              'Add something you spent today and start seeing your spending take shape.',
+              'Log a purchase or import a CSV to see your spending by category.',
               textAlign: TextAlign.center,
               style: AppTheme.bodyStyle(
                 size: 14.5,
@@ -279,7 +222,7 @@ class _HomeEmptyState extends StatelessWidget {
             height: 54,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryButtonBg,
+                backgroundColor: AppColors.navActive,
                 foregroundColor: AppColors.primaryButtonFg,
                 shape: const StadiumBorder(),
               ),
@@ -303,127 +246,7 @@ class _HomeEmptyState extends StatelessWidget {
             ),
             child: Text(
               'Import transactions',
-              style: AppTheme.titleStyle(
-                size: 15,
-                weight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DemoStackedCards extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 176,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Positioned(
-            top: 98,
-            left: 28,
-            right: 28,
-            child: Opacity(
-              opacity: 0.42,
-              child: _demoCard(
-                iconKey: 'utensils',
-                color: AppColors.catAmber,
-                title: 'Groceries',
-                subtitle: '',
-                amount: '-₹2,400',
-              ),
-            ),
-          ),
-          Positioned(
-            top: 52,
-            left: 14,
-            right: 14,
-            child: Opacity(
-              opacity: 0.65,
-              child: _demoCard(
-                iconKey: 'rent',
-                color: AppColors.catDarkTeal,
-                title: 'Housing',
-                subtitle: 'Rent',
-                amount: '-₹18,000',
-              ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Opacity(
-              opacity: 0.88,
-              child: _demoCard(
-                iconKey: 'entertainment',
-                color: AppColors.catGreen,
-                title: 'Netflix',
-                subtitle: 'Entertainment',
-                amount: '-₹649',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _demoCard({
-    required String iconKey,
-    required Color color,
-    required String title,
-    required String subtitle,
-    required String amount,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          CategoryIconBadge(
-            iconKey: iconKey,
-            color: color,
-            size: 40,
-            iconSize: 19,
-            borderRadius: 12,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTheme.titleStyle(size: 15.5, weight: FontWeight.w600),
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    style: AppTheme.bodyStyle(
-                      size: 12.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Text(
-            amount,
-            style: AppTheme.amountStyle(
-              size: 15.5,
-              weight: FontWeight.w600,
-              color: AppColors.expense,
+              style: AppTheme.titleStyle(size: 15, weight: FontWeight.w600),
             ),
           ),
         ],
@@ -444,6 +267,7 @@ class _HomePopulatedState extends StatelessWidget {
     required this.accounts,
     required this.scheduledRules,
     required this.firstDow,
+    required this.firstDom,
     required this.datePattern,
     required this.cashFlowVisible,
     required this.cashFlowRange,
@@ -466,6 +290,7 @@ class _HomePopulatedState extends StatelessWidget {
   final List<Account> accounts;
   final List<ScheduledTxn> scheduledRules;
   final int firstDow;
+  final int firstDom;
   final String datePattern;
   final bool cashFlowVisible;
   final CashFlowRange cashFlowRange;
@@ -480,8 +305,13 @@ class _HomePopulatedState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final monthStart = DateTime(now.year, now.month, 1);
-    final monthEnd = DateTime(now.year, now.month + 1, 1);
+    final month = resolveCashFlowRange(
+      CashFlowRange.thisMonth,
+      firstDayOfMonth: firstDom,
+      nowOverride: now,
+    );
+    final monthStart = month.start;
+    final monthEnd = month.end;
 
     final catMap = {for (final c in categories) c.id: c};
     final accMap = {for (final a in accounts) a.id: a};
@@ -489,6 +319,7 @@ class _HomePopulatedState extends StatelessWidget {
     final cfBounds = resolveCashFlowRange(
       cashFlowRange,
       firstDayOfWeek: firstDow,
+      firstDayOfMonth: firstDom,
       nowOverride: now,
     );
     final cfSummary = computePeriodSummary(
@@ -520,46 +351,37 @@ class _HomePopulatedState extends StatelessWidget {
 
     final recent = txns.take(6).toList(growable: false);
     final children = <Widget>[
-      _HomeHeader(
-        greeting: greeting,
-        profileName: profileName,
-        onSearch: onSearch,
-      ),
+      _HomeHeader(greeting: greeting, profileName: profileName, onSearch: onSearch),
     ];
 
     for (final sec in layout) {
       if (!sec.visible) continue;
       final widget = switch (sec.id) {
         HomeSectionId.cashFlow => CashFlowSummaryCard(
-            spendingPaise: cfSummary.expensePaise,
-            incomePaise: cfSummary.incomePaise,
-            netPaise: cfSummary.netPaise,
-            currencySymbol: currencySymbol,
-            balancesVisible: cashFlowVisible,
-            onToggleVisibility: onToggleCashFlowVisibility,
-            selectedRange: cashFlowRange,
-            onSelectRange: onSelectRange,
-            onTapNetBalance: () => _showNetBalanceBreakdown(context, cfSummary),
-          ),
+          spendingPaise: cfSummary.expensePaise,
+          incomePaise: cfSummary.incomePaise,
+          netPaise: cfSummary.netPaise,
+          currencySymbol: currencySymbol,
+          balancesVisible: cashFlowVisible,
+          onToggleVisibility: onToggleCashFlowVisibility,
+          selectedRange: cashFlowRange,
+          onSelectRange: onSelectRange,
+          onTapNetBalance: () => _showNetBalanceBreakdown(context, cfSummary),
+        ),
         HomeSectionId.makeItYours => MakeItYoursCard(items: checklist),
         HomeSectionId.categoryDonut => _buildDonutCard(
-            now,
-            monthSummary,
-            slices,
-            selectedSlice,
-          ),
-        HomeSectionId.recentTxns => _buildRecentSection(
-            context,
-            recent,
-            catMap,
-            accMap,
-          ),
+          monthStart,
+          monthSummary,
+          slices,
+          selectedSlice,
+        ),
+        HomeSectionId.recentTxns => _buildRecentSection(context, recent, catMap, accMap),
         HomeSectionId.scheduled => HomeScheduledCard(
-            rules: scheduledRules,
-            catMap: catMap,
-            currencySymbol: currencySymbol,
-            datePattern: datePattern,
-          ),
+          rules: scheduledRules,
+          catMap: catMap,
+          currencySymbol: currencySymbol,
+          datePattern: datePattern,
+        ),
         HomeSectionId.discover => const HomeDiscoverSection(),
       };
       children.add(const SizedBox(height: 18));
@@ -571,9 +393,7 @@ class _HomePopulatedState extends StatelessWidget {
       Center(
         child: Material(
           color: const Color(0xFF232730),
-          shape: const StadiumBorder(
-            side: BorderSide(color: AppColors.cardBorder),
-          ),
+          shape: const StadiumBorder(side: BorderSide(color: AppColors.cardBorder)),
           child: InkWell(
             onTap: onCustomize,
             customBorder: const StadiumBorder(),
@@ -582,11 +402,7 @@ class _HomePopulatedState extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.notes_rounded,
-                    size: 18,
-                    color: AppColors.textPrimary,
-                  ),
+                  const Icon(Icons.notes_rounded, size: 18, color: AppColors.textPrimary),
                   const SizedBox(width: 8),
                   Text(
                     'Customize',
@@ -601,7 +417,12 @@ class _HomePopulatedState extends StatelessWidget {
     ]);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 118),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        topPad + 16,
+        16,
+        106 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       children: children,
     );
   }
@@ -614,12 +435,7 @@ class _HomePopulatedState extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          18,
-          20,
-          24 + MediaQuery.viewPaddingOf(ctx).bottom,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 18, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -676,27 +492,33 @@ class _HomePopulatedState extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                DateFormatter.formatMonthYear(now),
-                style: AppTheme.titleStyle(
-                  size: 16,
-                  weight: FontWeight.w600,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+
+              children: [
+                Text(
+                  now.day == 1
+                      ? DateFormatter.formatMonthYear(now)
+                      : DateFormatter.reportingMonth(now),
+                  style: AppTheme.titleStyle(size: 16, weight: FontWeight.w600),
                 ),
-              ),
-              Text(
-                selectedSlice != null
-                    ? '${selectedSlice.label}: ${MoneyFormatter.format(selectedSlice.amountPaise, symbol: currencySymbol)}'
-                    : 'Spent: ${MoneyFormatter.format(summary.expensePaise, symbol: currencySymbol)}',
-                style: AppTheme.amountStyle(
-                  size: 14,
-                  weight: FontWeight.w600,
-                  color: selectedSlice?.color ?? AppColors.textSecondary,
+                Text(
+                  selectedSlice != null
+                      ? '${selectedSlice.label}: ${MoneyFormatter.format(selectedSlice.amountPaise, symbol: currencySymbol)}'
+                      : 'Spent: ${MoneyFormatter.format(summary.expensePaise, symbol: currencySymbol)}',
+                  style: AppTheme.amountStyle(
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: selectedSlice?.color ?? AppColors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (slices.isEmpty)
             Padding(
@@ -711,10 +533,7 @@ class _HomePopulatedState extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'No expenses in ${DateFormatter.formatMonthYear(now)}',
-                    style: AppTheme.bodyStyle(
-                      size: 14,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -748,18 +567,15 @@ class _HomePopulatedState extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Recent transactions',
-              style: AppTheme.titleStyle(
-                size: 18,
-                weight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                'Recent transactions',
+                style: AppTheme.titleStyle(size: 18, weight: FontWeight.w600),
               ),
             ),
             TextButton(
               onPressed: () => context.push('/transactions'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
               child: Text(
                 'See all',
                 style: AppTheme.bodyStyle(
@@ -779,9 +595,7 @@ class _HomePopulatedState extends StatelessWidget {
             transaction: recent[i],
             category: catMap[recent[i].categoryId],
             account: accMap[recent[i].accountId],
-            toAccount: recent[i].toAccountId != null
-                ? accMap[recent[i].toAccountId]
-                : null,
+            toAccount: recent[i].toAccountId != null ? accMap[recent[i].toAccountId] : null,
             currencySymbol: currencySymbol,
             onTap: () => context.push('/edit-transaction/${recent[i].id}'),
           ),

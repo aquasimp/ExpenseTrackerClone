@@ -48,11 +48,7 @@ class CashFlowSummaryCard extends StatelessWidget {
         ? MoneyFormatter.format(incomePaise, symbol: currencySymbol)
         : '$currencySymbol$masked';
     final netText = balancesVisible
-        ? MoneyFormatter.format(
-            netPaise,
-            symbol: currencySymbol,
-            showPlusSign: true,
-          )
+        ? MoneyFormatter.format(netPaise, symbol: currencySymbol, showPlusSign: true)
         : masked;
 
     return Container(
@@ -70,10 +66,7 @@ class CashFlowSummaryCard extends StatelessWidget {
                 gradient: RadialGradient(
                   center: const Alignment(-0.85, 0.2),
                   radius: 0.95,
-                  colors: [
-                    AppColors.expense.withValues(alpha: 0.14),
-                    Colors.transparent,
-                  ],
+                  colors: [AppColors.expense.withValues(alpha: 0.14), Colors.transparent],
                 ),
               ),
             ),
@@ -84,10 +77,7 @@ class CashFlowSummaryCard extends StatelessWidget {
                 gradient: RadialGradient(
                   center: const Alignment(0.85, 0.2),
                   radius: 0.95,
-                  colors: [
-                    AppColors.income.withValues(alpha: 0.13),
-                    Colors.transparent,
-                  ],
+                  colors: [AppColors.income.withValues(alpha: 0.13), Colors.transparent],
                 ),
               ),
             ),
@@ -98,78 +88,86 @@ class CashFlowSummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showHeaderRow) ...[
-                  Row(
-                    children: [
-                      Text(
-                        'CASH FLOW',
-                        style: AppTheme.bodyStyle(
-                          size: 12.5,
-                          weight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ).copyWith(letterSpacing: 0.9),
-                      ),
-                      const SizedBox(width: 8),
-                      if (onToggleVisibility != null)
-                        InkWell(
-                          onTap: onToggleVisibility,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Icon(
-                              balancesVisible
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              size: 18,
-                              color: AppColors.textSecondary,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 6,
+                      spacing: 8,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'CASH FLOW',
+                              style: AppTheme.bodyStyle(
+                                size: 12.5,
+                                weight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ).copyWith(letterSpacing: 0.9),
                             ),
-                          ),
-                        ),
-                      const Spacer(),
-                      if (onSelectRange != null)
-                        PopupMenuButton<CashFlowRange>(
-                          color: AppColors.surfaceElevated,
-                          initialValue: selectedRange,
-                          onSelected: onSelectRange,
-                          itemBuilder: (_) => [
-                            for (final r in CashFlowRange.values)
-                              PopupMenuItem(
-                                value: r,
-                                child: Text(r.label),
-                              ),
-                          ],
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.12),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  selectedRange.label,
-                                  style: AppTheme.bodyStyle(
-                                    size: 13,
-                                    weight: FontWeight.w600,
+                            const SizedBox(width: 8),
+                            if (onToggleVisibility != null)
+                              InkWell(
+                                onTap: onToggleVisibility,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(
+                                    balancesVisible
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    size: 18,
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 17,
-                                  color: AppColors.textSecondary,
+                              ),
+                          ],
+                        ),
+                        if (onSelectRange != null)
+                          PopupMenuButton<CashFlowRange>(
+                            color: AppColors.surfaceElevated,
+                            initialValue: selectedRange,
+                            onSelected: onSelectRange,
+                            itemBuilder: (_) => [
+                              for (final r in CashFlowRange.values)
+                                PopupMenuItem(value: r, child: Text(r.label)),
+                            ],
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.12),
                                 ),
-                              ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    selectedRange.label,
+                                    style: AppTheme.bodyStyle(
+                                      size: 13,
+                                      weight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 17,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -235,13 +233,10 @@ class CashFlowSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 InkWell(
-                  onTap: onTapNetBalance,
+                  onTap: balancesVisible ? onTapNetBalance : null,
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: const Color(0xFF13161C).withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(14),
@@ -249,7 +244,7 @@ class CashFlowSummaryCard extends StatelessWidget {
                     child: Row(
                       children: [
                         CustomPaint(
-                          painter: onTapNetBalance != null
+                          painter: balancesVisible && onTapNetBalance != null
                               ? _DottedUnderlinePainter()
                               : null,
                           child: Padding(
@@ -263,13 +258,19 @@ class CashFlowSummaryCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const Spacer(),
-                        Text(
-                          netText,
-                          style: AppTheme.amountStyle(
-                            size: 16.5,
-                            weight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              netText,
+                              style: AppTheme.amountStyle(
+                                size: 16.5,
+                                weight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -315,10 +316,8 @@ class _MakeItYoursCardState extends State<MakeItYoursCard> {
 
   @override
   Widget build(BuildContext context) {
-    final pending =
-        widget.items.where((i) => !i.completed).toList(growable: false);
-    final completed =
-        widget.items.where((i) => i.completed).toList(growable: false);
+    final pending = widget.items.where((i) => !i.completed).toList(growable: false);
+    final completed = widget.items.where((i) => i.completed).toList(growable: false);
 
     if (pending.isEmpty && completed.isEmpty) {
       return const SizedBox.shrink();
@@ -333,10 +332,7 @@ class _MakeItYoursCardState extends State<MakeItYoursCard> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0D1B2E),
-            Color(0xFF091424),
-          ],
+          colors: [Color(0xFF0D1B2E), Color(0xFF091424)],
         ),
       ),
       child: Column(
@@ -364,10 +360,7 @@ class _MakeItYoursCardState extends State<MakeItYoursCard> {
                     Expanded(
                       child: Text(
                         item.title,
-                        style: AppTheme.bodyStyle(
-                          size: 14.5,
-                          weight: FontWeight.w500,
-                        ),
+                        style: AppTheme.bodyStyle(size: 14.5, weight: FontWeight.w500),
                       ),
                     ),
                     const Icon(
@@ -466,21 +459,22 @@ class HomeScheduledCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             Text(
               'Scheduled',
               style: AppTheme.titleStyle(size: 19, weight: FontWeight.w700),
             ),
-            const Spacer(),
+
             TextButton(
               onPressed: () => context.push('/scheduled'),
               child: Text(
                 active.isEmpty ? 'Open' : 'Manage (${active.length})',
-                style: AppTheme.bodyStyle(
-                  size: 13,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
               ),
             ),
           ],
@@ -518,18 +512,12 @@ class HomeScheduledCard extends StatelessWidget {
                     backgroundColor: const Color(0xFF282D37),
                     foregroundColor: AppColors.textPrimary,
                     shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                   ),
                   onPressed: () => context.push('/scheduled'),
                   child: Text(
                     'Set Up Scheduled',
-                    style: AppTheme.titleStyle(
-                      size: 14,
-                      weight: FontWeight.w600,
-                    ),
+                    style: AppTheme.titleStyle(size: 14, weight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -556,17 +544,13 @@ class HomeScheduledCard extends StatelessWidget {
                     onTap: () => context.push('/scheduled'),
                     borderRadius: BorderRadius.circular(22),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 13,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                       child: Row(
                         children: [
                           CategoryIconBadge(
-                            iconKey: catMap[preview[i].categoryId]?.iconKey ??
-                                (preview[i].type == 'transfer'
-                                    ? 'transfer'
-                                    : 'bills'),
+                            iconKey:
+                                catMap[preview[i].categoryId]?.iconKey ??
+                                (preview[i].type == 'transfer' ? 'transfer' : 'bills'),
                             color: Color(
                               catMap[preview[i].categoryId]?.colorHex ??
                                   AppColors.accentScheduled.toARGB32(),
@@ -647,8 +631,7 @@ const List<DiscoverGuide> kDiscoverGuides = [
   DiscoverGuide(
     variant: 0,
     title: 'Save more money: Tips to cut unnecessary expenses',
-    summary:
-        'Small leaks add up quietly over a month. Review your top categories in Analysis each week to spot repeat impulse spends.',
+    summary: 'Small leaks add up quietly over a month. Review your top categories in Analysis each week to spot repeat impulse spends.',
     bullets: [
       'Audit subscriptions under Bills & Entertainment and pause anything unused.',
       'Check Day-wise Spending average bars to catch weekend spikes early.',
@@ -660,8 +643,7 @@ const List<DiscoverGuide> kDiscoverGuides = [
   DiscoverGuide(
     variant: 1,
     title: 'How to set up a realistic monthly budget',
-    summary:
-        'Effective budgets guide your decisions without feeling restrictive. Start with overall spending plus your top 2 flexible categories.',
+    summary: 'Effective budgets guide your decisions without feeling restrictive. Start with overall spending plus your top 2 flexible categories.',
     bullets: [
       'Set your monthly overall limit based on the previous month\'s net baseline.',
       'Turn on 80% and 100% threshold alerts so you get notified before overspending.',
@@ -673,8 +655,7 @@ const List<DiscoverGuide> kDiscoverGuides = [
   DiscoverGuide(
     variant: 2,
     title: 'Balance Cash Flow with the 50 / 30 / 20 framework',
-    summary:
-        'Use Cash Flow and Categories together to keep fixed obligations around half your income while growing consistent savings.',
+    summary: 'Use Cash Flow and Categories together to keep fixed obligations around half your income while growing consistent savings.',
     bullets: [
       '50% Needs: Rent, groceries, utilities, EMIs, essential transport.',
       '30% Wants: Dining out, shopping, entertainment, travel.',
@@ -686,8 +667,7 @@ const List<DiscoverGuide> kDiscoverGuides = [
   DiscoverGuide(
     variant: 3,
     title: 'Stay ahead of credit card bills & lending dues',
-    summary:
-        'Track statement cycles, payment due days, and split bills with friends so nothing slips through the cracks.',
+    summary: 'Track statement cycles, payment due days, and split bills with friends so nothing slips through the cracks.',
     bullets: [
       'Enable Credit Card Due Reminders inside Accounts to get alerts 3 days prior.',
       'Track shared expenses in Lending & Borrowing and settle with partial repayments.',
@@ -710,12 +690,7 @@ class HomeDiscoverSection extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          24 + MediaQuery.viewPaddingOf(ctx).bottom,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,10 +730,7 @@ class HomeDiscoverSection extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        b,
-                        style: AppTheme.bodyStyle(size: 13.5, height: 1.4),
-                      ),
+                      child: Text(b, style: AppTheme.bodyStyle(size: 13.5, height: 1.4)),
                     ),
                   ],
                 ),
@@ -795,12 +767,7 @@ class HomeDiscoverSection extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          18,
-          20,
-          24 + MediaQuery.viewPaddingOf(ctx).bottom,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 18, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -844,30 +811,25 @@ class HomeDiscoverSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Text(
-              'Discover',
-              style: AppTheme.titleStyle(size: 19, weight: FontWeight.w700),
-            ),
-            const Spacer(),
+            Text('Discover', style: AppTheme.titleStyle(size: 19, weight: FontWeight.w700)),
+
             Material(
               color: AppColors.cardBg,
-              shape: const StadiumBorder(
-                side: BorderSide(color: AppColors.cardBorder),
-              ),
+              shape: const StadiumBorder(side: BorderSide(color: AppColors.cardBorder)),
               child: InkWell(
                 onTap: () => _openAllGuidesSheet(context),
                 customBorder: const StadiumBorder(),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   child: Text(
                     'See more',
-                    style: AppTheme.bodyStyle(
-                      size: 13,
-                      weight: FontWeight.w600,
-                    ),
+                    style: AppTheme.bodyStyle(size: 13, weight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -926,9 +888,7 @@ class HomeDiscoverSection extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     color: AppColors.surfaceElevated,
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AppColors.cardBorder,
-                                    ),
+                                    border: Border.all(color: AppColors.cardBorder),
                                   ),
                                   child: const Icon(
                                     Icons.chevron_right_rounded,
@@ -983,10 +943,7 @@ Future<void> showCustomizeHomeSheet(
                 children: [
                   Text(
                     'Customize Home',
-                    style: AppTheme.titleStyle(
-                      size: 19,
-                      weight: FontWeight.w700,
-                    ),
+                    style: AppTheme.titleStyle(size: 19, weight: FontWeight.w700),
                   ),
                   const Spacer(),
                   TextButton(
@@ -1001,17 +958,13 @@ Future<void> showCustomizeHomeSheet(
               ),
               Text(
                 'Choose which sections appear on Home and adjust their order.',
-                style: AppTheme.bodyStyle(
-                  size: 13,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
               for (var i = 0; i < draft.length; i++)
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppColors.scaffoldBg,
                     borderRadius: BorderRadius.circular(16),
@@ -1062,20 +1015,14 @@ Future<void> showCustomizeHomeSheet(
                       Expanded(
                         child: Text(
                           draft[i].title,
-                          style: AppTheme.titleStyle(
-                            size: 14.5,
-                            weight: FontWeight.w600,
-                          ),
+                          style: AppTheme.titleStyle(size: 14.5, weight: FontWeight.w600),
                         ),
                       ),
                       Switch.adaptive(
                         value: draft[i].visible,
                         onChanged: (v) {
                           setSheetState(() {
-                            draft[i] = HomeSectionConfig(
-                              id: draft[i].id,
-                              visible: v,
-                            );
+                            draft[i] = HomeSectionConfig(id: draft[i].id, visible: v);
                           });
                         },
                       ),
@@ -1093,10 +1040,9 @@ Future<void> showCustomizeHomeSheet(
                     shape: const StadiumBorder(),
                   ),
                   onPressed: () async {
-                    await ref.read(appDatabaseProvider).setSetting(
-                          'home_layout_config',
-                          encodeHomeLayout(draft),
-                        );
+                    await ref
+                        .read(appDatabaseProvider)
+                        .setSetting('home_layout_config', encodeHomeLayout(draft));
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
                   child: const Text('Apply Layout'),

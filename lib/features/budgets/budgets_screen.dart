@@ -33,26 +33,24 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
   void _shiftMonth(int delta) {
     setState(() {
-      _selectedMonth = DateTime(
-        _selectedMonth.year,
-        _selectedMonth.month + delta,
-        1,
-      );
+      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + delta, 1);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final budgets = ref.watch(budgetsStreamProvider).asData?.value ?? const [];
-    final categories =
-        ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final categories = ref.watch(categoriesStreamProvider).asData?.value ?? const [];
     final txns = ref.watch(transactionsStreamProvider).asData?.value ?? const [];
     final symbol = ref.watch(currencySymbolProvider);
 
     final catMap = {for (final c in categories) c.id: c};
     final startMs = _selectedMonth.millisecondsSinceEpoch;
-    final endMs = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 1)
-        .millisecondsSinceEpoch;
+    final endMs = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month + 1,
+      1,
+    ).millisecondsSinceEpoch;
 
     var overallSpent = 0;
     final spentByCategory = <String, int>{};
@@ -101,10 +99,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         actions: [
           IconButton(
             tooltip: 'Add budget',
-            onPressed: () => _openBudgetEditor(
-              categories: categories,
-              existingOverall: overallBudget,
-            ),
+            onPressed: () =>
+                _openBudgetEditor(categories: categories, existingOverall: overallBudget),
             icon: const Icon(Icons.add_rounded),
           ),
         ],
@@ -128,12 +124,14 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
               categories: categories,
               forceOverall: overallBudget == null,
             ),
-            onDelete: overallBudget == null
-                ? null
-                : () => _confirmDelete(overallBudget!),
+            onDelete: overallBudget == null ? null : () => _confirmDelete(overallBudget!),
           ),
           const SizedBox(height: 20),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 'CATEGORY BUDGETS',
@@ -143,12 +141,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   color: AppColors.textSecondary,
                 ).copyWith(letterSpacing: 1.0),
               ),
-              const Spacer(),
+
               TextButton.icon(
-                onPressed: () => _openBudgetEditor(
-                  categories: categories,
-                  forceOverall: false,
-                ),
+                onPressed: () =>
+                    _openBudgetEditor(categories: categories, forceOverall: false),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Add category limit'),
               ),
@@ -178,18 +174,12 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    'No category budgets yet',
-                    style: AppTheme.titleStyle(size: 16),
-                  ),
+                  Text('No category budgets yet', style: AppTheme.titleStyle(size: 16)),
                   const SizedBox(height: 6),
                   Text(
                     'Set monthly caps for categories like Food, Shopping, or Travel and get notified at 80% and 100%.',
                     textAlign: TextAlign.center,
-                    style: AppTheme.bodyStyle(
-                      size: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -205,10 +195,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   category: cat,
                   spentPaise: spent,
                   symbol: symbol,
-                  onTap: () => _openBudgetEditor(
-                    budget: b,
-                    categories: categories,
-                  ),
+                  onTap: () => _openBudgetEditor(budget: b, categories: categories),
                   onDelete: () => _confirmDelete(b),
                 ),
               );
@@ -216,10 +203,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openBudgetEditor(
-          categories: categories,
-          existingOverall: overallBudget,
-        ),
+        onPressed: () =>
+            _openBudgetEditor(categories: categories, existingOverall: overallBudget),
         backgroundColor: AppColors.primaryButtonBg,
         foregroundColor: AppColors.primaryButtonFg,
         icon: const Icon(Icons.add_rounded),
@@ -299,10 +284,7 @@ class _MonthSwitcherCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: onPrev,
-            icon: const Icon(Icons.chevron_left_rounded),
-          ),
+          IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left_rounded)),
           Expanded(
             child: Text(
               label,
@@ -310,10 +292,7 @@ class _MonthSwitcherCard extends StatelessWidget {
               style: AppTheme.titleStyle(size: 16, weight: FontWeight.w600),
             ),
           ),
-          IconButton(
-            onPressed: onNext,
-            icon: const Icon(Icons.chevron_right_rounded),
-          ),
+          IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right_rounded)),
         ],
       ),
     );
@@ -370,18 +349,12 @@ class _OverallBudgetCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     'Spent ${MoneyFormatter.format(spentPaise, symbol: symbol)} in $monthLabel',
-                    style: AppTheme.bodyStyle(
-                      size: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                   ),
                 ],
               ),
             ),
-            FilledButton(
-              onPressed: onAddOrEdit,
-              child: const Text('Set'),
-            ),
+            FilledButton(onPressed: onAddOrEdit, child: const Text('Set')),
           ],
         ),
       );
@@ -394,8 +367,8 @@ class _OverallBudgetCard extends StatelessWidget {
     final color = ratio >= 1.0
         ? AppColors.expense
         : ratio >= 0.8
-            ? AppColors.warning
-            : AppColors.income;
+        ? AppColors.warning
+        : AppColors.income;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -415,10 +388,7 @@ class _OverallBudgetCard extends StatelessWidget {
                   children: [
                     Text(
                       'Overall Monthly Budget',
-                      style: AppTheme.bodyStyle(
-                        size: 13,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -467,7 +437,11 @@ class _OverallBudgetCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 remaining >= 0
@@ -476,18 +450,13 @@ class _OverallBudgetCard extends StatelessWidget {
                 style: AppTheme.bodyStyle(
                   size: 13,
                   weight: FontWeight.w500,
-                  color: remaining >= 0
-                      ? AppColors.textSecondary
-                      : AppColors.expense,
+                  color: remaining >= 0 ? AppColors.textSecondary : AppColors.expense,
                 ),
               ),
-              const Spacer(),
+
               Text(
                 budget!.monthKey == 'recurring' ? 'Recurring' : 'This month',
-                style: AppTheme.bodyStyle(
-                  size: 12,
-                  color: AppColors.textSubtle,
-                ),
+                style: AppTheme.bodyStyle(size: 12, color: AppColors.textSubtle),
               ),
             ],
           ),
@@ -523,10 +492,9 @@ class _CategoryBudgetCard extends StatelessWidget {
     final barColor = ratio >= 1.0
         ? AppColors.expense
         : ratio >= 0.8
-            ? AppColors.warning
-            : AppColors.income;
-    final catColor =
-        category != null ? Color(category!.colorHex) : AppColors.textSecondary;
+        ? AppColors.warning
+        : AppColors.income;
+    final catColor = category != null ? Color(category!.colorHex) : AppColors.textSecondary;
 
     return Material(
       color: AppColors.cardBg,
@@ -565,10 +533,7 @@ class _CategoryBudgetCard extends StatelessWidget {
                       children: [
                         Text(
                           category?.name ?? 'Category',
-                          style: AppTheme.bodyStyle(
-                            size: 15,
-                            weight: FontWeight.w600,
-                          ),
+                          style: AppTheme.bodyStyle(size: 15, weight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -598,9 +563,7 @@ class _CategoryBudgetCard extends StatelessWidget {
                             : '${MoneyFormatter.format(remaining.abs(), symbol: symbol)} over',
                         style: AppTheme.bodyStyle(
                           size: 11,
-                          color: remaining >= 0
-                              ? AppColors.textSubtle
-                              : AppColors.expense,
+                          color: remaining >= 0 ? AppColors.textSubtle : AppColors.expense,
                         ),
                       ),
                     ],
@@ -663,14 +626,15 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
     _expenseCats = widget.categories
         .where((c) => c.type == 'expense' || c.type == 'both')
         .toList(growable: false);
-    _isOverall = widget.forceOverall ??
+    _isOverall =
+        widget.forceOverall ??
         (widget.budget != null
             ? widget.budget!.categoryId == null
             : widget.existingOverall == null);
-    _selectedCatId = widget.budget?.categoryId ??
+    _selectedCatId =
+        widget.budget?.categoryId ??
         (_expenseCats.isNotEmpty ? _expenseCats.first.id : null);
-    _isRecurring =
-        widget.budget == null ? true : widget.budget!.monthKey == 'recurring';
+    _isRecurring = widget.budget == null ? true : widget.budget!.monthKey == 'recurring';
     _alert80 = widget.budget?.alertAt80 ?? true;
     _alert100 = widget.budget?.alertAt100 ?? true;
     _amountCtrl = TextEditingController(
@@ -757,9 +721,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
               ],
               TextField(
                 controller: _amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: AppTheme.amountStyle(size: 18),
                 decoration: InputDecoration(
                   labelText: 'Monthly Limit ($symbol)',
@@ -787,10 +749,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                   _isRecurring
                       ? 'Applies to all future months'
                       : 'Only for ${DateFormatter.formatMonthYear(widget.selectedMonth)}',
-                  style: AppTheme.bodyStyle(
-                    size: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                 ),
                 value: _isRecurring,
                 onChanged: (v) => setState(() => _isRecurring = v),
@@ -819,9 +778,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(
-                    widget.budget == null ? 'Save Budget' : 'Update Budget',
-                  ),
+                  child: Text(widget.budget == null ? 'Save Budget' : 'Update Budget'),
                 ),
               ),
             ],

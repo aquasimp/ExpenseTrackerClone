@@ -36,13 +36,11 @@ class TransactionListTile extends StatelessWidget {
     final title = (transaction.note != null && transaction.note!.trim().isNotEmpty)
         ? transaction.note!.trim()
         : isTransfer
-            ? '${account?.name ?? 'Account'} → ${toAccount?.name ?? 'Account'}'
-            : (category?.name ?? 'Others');
+        ? '${account?.name ?? 'Account'} → ${toAccount?.name ?? 'Account'}'
+        : (category?.name ?? 'Others');
 
     final dt = DateTime.fromMillisecondsSinceEpoch(transaction.dateTimeMs);
-    final subtitleLeft = isTransfer
-        ? 'Transfer'
-        : (category?.name ?? 'Others');
+    final subtitleLeft = isTransfer ? 'Transfer' : (category?.name ?? 'Others');
     final subtitleRight = showTimeInsteadOfDate
         ? '${account?.name ?? 'Cash'} · ${DateFormatter.formatTime(dt)}'
         : '${account?.name ?? 'Cash'} · ${DateFormatter.formatShortDay(dt)}';
@@ -50,8 +48,8 @@ class TransactionListTile extends StatelessWidget {
     final amountColor = isExpense
         ? AppColors.expense
         : isIncome
-            ? AppColors.income
-            : AppColors.textPrimary;
+        ? AppColors.income
+        : AppColors.textPrimary;
 
     final signedPaise = isExpense ? -transaction.amountPaise : transaction.amountPaise;
     final formattedAmount = MoneyFormatter.format(
@@ -87,6 +85,7 @@ class TransactionListTile extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(
+                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -94,31 +93,31 @@ class TransactionListTile extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.titleStyle(
-                        size: 15.5,
-                        weight: FontWeight.w600,
-                      ),
+                      style: AppTheme.titleStyle(size: 15.5, weight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '$subtitleLeft · $subtitleRight',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.bodyStyle(
-                        size: 12.5,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTheme.bodyStyle(size: 12.5, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                formattedAmount,
-                style: AppTheme.amountStyle(
-                  size: 15.5,
-                  weight: FontWeight.w600,
-                  color: amountColor,
+              Flexible(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formattedAmount,
+                    style: AppTheme.amountStyle(
+                      size: 15.5,
+                      weight: FontWeight.w600,
+                      color: amountColor,
+                    ),
+                  ),
                 ),
               ),
             ],

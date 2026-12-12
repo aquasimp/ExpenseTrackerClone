@@ -24,10 +24,8 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
   @override
   Widget build(BuildContext context) {
     final lendings = ref.watch(lendingsStreamProvider).asData?.value ?? const [];
-    final repayments =
-        ref.watch(lendingRepaymentsStreamProvider).asData?.value ?? const [];
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final repayments = ref.watch(lendingRepaymentsStreamProvider).asData?.value ?? const [];
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
     final symbol = ref.watch(currencySymbolProvider);
     final datePattern = ref.watch(dateFormatPatternProvider);
 
@@ -48,23 +46,22 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
       repaymentsByLending.putIfAbsent(r.lendingId, () => []).add(r);
     }
 
-    final filtered = lendings.where((l) {
-      switch (_filter) {
-        case 'lent':
-          return l.direction == 'lent' && l.status != 'settled';
-        case 'borrowed':
-          return l.direction == 'borrowed' && l.status != 'settled';
-        case 'settled':
-          return l.status == 'settled';
-        default:
-          return true;
-      }
-    }).toList(growable: false);
+    final filtered = lendings
+        .where((l) {
+          switch (_filter) {
+            case 'lent':
+              return l.direction == 'lent' && l.status != 'settled';
+            case 'borrowed':
+              return l.direction == 'borrowed' && l.status != 'settled';
+            case 'settled':
+              return l.status == 'settled';
+            default:
+              return true;
+          }
+        })
+        .toList(growable: false);
 
-    final personNames = lendings
-        .map((l) => l.personName)
-        .toSet()
-        .toList(growable: false)
+    final personNames = lendings.map((l) => l.personName).toSet().toList(growable: false)
       ..sort();
 
     return Scaffold(
@@ -76,9 +73,7 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
             tooltip: _groupByPerson ? 'Show individual records' : 'Group by person',
             onPressed: () => setState(() => _groupByPerson = !_groupByPerson),
             icon: Icon(
-              _groupByPerson
-                  ? Icons.view_agenda_outlined
-                  : Icons.people_outline_rounded,
+              _groupByPerson ? Icons.view_agenda_outlined : Icons.people_outline_rounded,
             ),
           ),
           IconButton(
@@ -172,10 +167,7 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
                   Text(
                     'Track money you lent or borrowed, record partial repayments, and set due-date reminders.',
                     textAlign: TextAlign.center,
-                    style: AppTheme.bodyStyle(
-                      size: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -198,12 +190,8 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
                   repayments: repaymentsByLending[l.id] ?? const [],
                   symbol: symbol,
                   datePattern: datePattern,
-                  onRecordRepayment: () =>
-                      _openRepaymentSheet(l, accounts: accounts),
-                  onEdit: () => _openLendingEditor(
-                    existing: l,
-                    suggestions: personNames,
-                  ),
+                  onRecordRepayment: () => _openRepaymentSheet(l, accounts: accounts),
+                  onEdit: () => _openLendingEditor(existing: l, suggestions: personNames),
                   onDelete: () => _confirmDelete(l),
                 ),
               ),
@@ -235,79 +223,78 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
     for (final l in items) {
       byPerson.putIfAbsent(l.personName, () => []).add(l);
     }
-    return byPerson.entries.map((entry) {
-      var net = 0; // + means they owe you, - means you owe them
-      for (final l in entry.value) {
-        final rem = (l.amountPaise - l.paidPaise).clamp(0, 1 << 60);
-        net += l.direction == 'lent' ? rem : -rem;
-      }
-      final netColor = net >= 0 ? AppColors.income : AppColors.expense;
-      final netLabel = net == 0
-          ? 'Settled'
-          : net > 0
+    return byPerson.entries
+        .map((entry) {
+          var net = 0; // + means they owe you, - means you owe them
+          for (final l in entry.value) {
+            final rem = (l.amountPaise - l.paidPaise).clamp(0, 1 << 60);
+            net += l.direction == 'lent' ? rem : -rem;
+          }
+          final netColor = net >= 0 ? AppColors.income : AppColors.expense;
+          final netLabel = net == 0
+              ? 'Settled'
+              : net > 0
               ? 'Owes you ${MoneyFormatter.format(net, symbol: symbol)}'
               : 'You owe ${MoneyFormatter.format(net.abs(), symbol: symbol)}';
 
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.cardBg,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.cardBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.cardBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: netColor.withValues(alpha: 0.16),
-                    child: Text(
-                      entry.key.isNotEmpty ? entry.key[0].toUpperCase() : '?',
-                      style: AppTheme.titleStyle(size: 16, color: netColor),
-                    ),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: netColor.withValues(alpha: 0.16),
+                        child: Text(
+                          entry.key.isNotEmpty ? entry.key[0].toUpperCase() : '?',
+                          style: AppTheme.titleStyle(size: 16, color: netColor),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(entry.key, style: AppTheme.titleStyle(size: 16)),
+                      ),
+                      Text(
+                        netLabel,
+                        style: AppTheme.amountStyle(
+                          size: 14,
+                          color: net == 0 ? AppColors.textSecondary : netColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(entry.key, style: AppTheme.titleStyle(size: 16)),
-                  ),
-                  Text(
-                    netLabel,
-                    style: AppTheme.amountStyle(
-                      size: 14,
-                      color: net == 0 ? AppColors.textSecondary : netColor,
+                  const SizedBox(height: 12),
+                  ...entry.value.map(
+                    (l) => Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _LendingCard(
+                        item: l,
+                        repayments: repaymentsByLending[l.id] ?? const [],
+                        symbol: symbol,
+                        datePattern: datePattern,
+                        compact: true,
+                        onRecordRepayment: () => _openRepaymentSheet(l, accounts: accounts),
+                        onEdit: () =>
+                            _openLendingEditor(existing: l, suggestions: personNames),
+                        onDelete: () => _confirmDelete(l),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              ...entry.value.map(
-                (l) => Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: _LendingCard(
-                    item: l,
-                    repayments: repaymentsByLending[l.id] ?? const [],
-                    symbol: symbol,
-                    datePattern: datePattern,
-                    compact: true,
-                    onRecordRepayment: () =>
-                        _openRepaymentSheet(l, accounts: accounts),
-                    onEdit: () => _openLendingEditor(
-                      existing: l,
-                      suggestions: personNames,
-                    ),
-                    onDelete: () => _confirmDelete(l),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }).toList(growable: false);
+            ),
+          );
+        })
+        .toList(growable: false);
   }
 
   Future<void> _confirmDelete(Lending l) async {
@@ -342,28 +329,19 @@ class _LendingScreenState extends ConsumerState<LendingScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
-      builder: (_) => _LendingEditorSheet(
-        existing: existing,
-        suggestions: suggestions,
-      ),
+      builder: (_) => _LendingEditorSheet(existing: existing, suggestions: suggestions),
     );
   }
 
-  Future<void> _openRepaymentSheet(
-    Lending item, {
-    required List<Account> accounts,
-  }) async {
+  Future<void> _openRepaymentSheet(Lending item, {required List<Account> accounts}) async {
     final remaining = (item.amountPaise - item.paidPaise).clamp(0, 1 << 60);
     if (remaining <= 0) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
-      builder: (_) => _RepaymentSheet(
-        item: item,
-        remainingPaise: remaining,
-        accounts: accounts,
-      ),
+      builder: (_) =>
+          _RepaymentSheet(item: item, remainingPaise: remaining, accounts: accounts),
     );
   }
 }
@@ -405,19 +383,18 @@ class _LendingSummaryCard extends StatelessWidget {
                 child: Icon(icon, color: accent, size: 16),
               ),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: AppTheme.bodyStyle(
-                  size: 13,
-                  color: AppColors.textSecondary,
+              Flexible(
+                child: Text(
+                  title,
+                  style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            amount,
-            style: AppTheme.amountStyle(size: 20, color: accent),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(amount, style: AppTheme.amountStyle(size: 20, color: accent)),
           ),
         ],
       ),
@@ -426,11 +403,7 @@ class _LendingSummaryCard extends StatelessWidget {
 }
 
 class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _FilterPill({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -481,17 +454,21 @@ class _LendingCard extends StatelessWidget {
     final isLent = item.direction == 'lent';
     final accent = isLent ? AppColors.income : AppColors.expense;
     final remaining = (item.amountPaise - item.paidPaise).clamp(0, 1 << 60);
-    final ratio =
-        item.amountPaise > 0 ? (item.paidPaise / item.amountPaise).clamp(0.0, 1.0) : 0.0;
+    final ratio = item.amountPaise > 0
+        ? (item.paidPaise / item.amountPaise).clamp(0.0, 1.0)
+        : 0.0;
     final date = DateTime.fromMillisecondsSinceEpoch(item.dateMs);
     final due = item.dueDateMs != null
         ? DateTime.fromMillisecondsSinceEpoch(item.dueDateMs!)
         : null;
-    final overdue = due != null &&
+    final overdue =
+        due != null &&
         item.status != 'settled' &&
-        DateTime(due.year, due.month, due.day).isBefore(
-          DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
-        );
+        DateTime(
+          due.year,
+          due.month,
+          due.day,
+        ).isBefore(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day));
 
     final statusColor = switch (item.status) {
       'settled' => AppColors.income,
@@ -528,20 +505,12 @@ class _LendingCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               if (!compact)
-                Expanded(
-                  child: Text(
-                    item.personName,
-                    style: AppTheme.titleStyle(size: 16),
-                  ),
-                )
+                Expanded(child: Text(item.personName, style: AppTheme.titleStyle(size: 16)))
               else
                 Expanded(
                   child: Text(
                     DateFormatter.formatDate(date, pattern: datePattern),
-                    style: AppTheme.bodyStyle(
-                      size: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                   ),
                 ),
               Container(
@@ -584,10 +553,7 @@ class _LendingCard extends StatelessWidget {
                 item.paidPaise > 0
                     ? 'remaining of ${MoneyFormatter.format(item.amountPaise, symbol: symbol)}'
                     : 'total',
-                style: AppTheme.bodyStyle(
-                  size: 12,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -613,10 +579,7 @@ class _LendingCard extends StatelessWidget {
               if (!compact)
                 Text(
                   'Date: ${DateFormatter.formatDate(date, pattern: datePattern)}',
-                  style: AppTheme.bodyStyle(
-                    size: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                 ),
               if (due != null)
                 Text(
@@ -634,10 +597,7 @@ class _LendingCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               item.note!,
-              style: AppTheme.bodyStyle(
-                size: 12,
-                color: AppColors.textSubtle,
-              ),
+              style: AppTheme.bodyStyle(size: 12, color: AppColors.textSubtle),
             ),
           ],
           if (repayments.isNotEmpty) ...[
@@ -657,10 +617,7 @@ class _LendingCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   '• ${MoneyFormatter.format(r.amountPaise, symbol: symbol)} on ${DateFormatter.formatDate(rDt, pattern: datePattern)}${r.note != null ? ' — ${r.note}' : ''}',
-                  style: AppTheme.bodyStyle(
-                    size: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                 ),
               );
             }),
@@ -672,9 +629,7 @@ class _LendingCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onRecordRepayment,
                 icon: const Icon(Icons.payments_outlined, size: 17),
-                label: Text(
-                  isLent ? 'Record Collection' : 'Record Repayment',
-                ),
+                label: Text(isLent ? 'Record Collection' : 'Record Repayment'),
               ),
             ),
           ],
@@ -685,17 +640,13 @@ class _LendingCard extends StatelessWidget {
 }
 
 class _LendingEditorSheet extends ConsumerStatefulWidget {
-  const _LendingEditorSheet({
-    required this.existing,
-    required this.suggestions,
-  });
+  const _LendingEditorSheet({required this.existing, required this.suggestions});
 
   final Lending? existing;
   final List<String> suggestions;
 
   @override
-  ConsumerState<_LendingEditorSheet> createState() =>
-      _LendingEditorSheetState();
+  ConsumerState<_LendingEditorSheet> createState() => _LendingEditorSheetState();
 }
 
 class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
@@ -719,9 +670,7 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
     );
     _noteCtrl = TextEditingController(text: ex?.note ?? '');
     _direction = ex?.direction ?? 'lent';
-    _date = ex != null
-        ? DateTime.fromMillisecondsSinceEpoch(ex.dateMs)
-        : DateTime.now();
+    _date = ex != null ? DateTime.fromMillisecondsSinceEpoch(ex.dateMs) : DateTime.now();
     _dueDate = ex?.dueDateMs != null
         ? DateTime.fromMillisecondsSinceEpoch(ex!.dueDateMs!)
         : null;
@@ -777,20 +726,21 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: widget.suggestions.take(5).map((name) {
-                    return ActionChip(
-                      label: Text(name),
-                      onPressed: () => setState(() => _nameCtrl.text = name),
-                    );
-                  }).toList(growable: false),
+                  children: widget.suggestions
+                      .take(5)
+                      .map((name) {
+                        return ActionChip(
+                          label: Text(name),
+                          onPressed: () => setState(() => _nameCtrl.text = name),
+                        );
+                      })
+                      .toList(growable: false),
                 ),
               ],
               const SizedBox(height: 12),
               TextField(
                 controller: _amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: AppTheme.amountStyle(size: 18),
                 decoration: InputDecoration(
                   labelText: 'Amount ($symbol)',
@@ -833,9 +783,7 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
                 leading: const Icon(Icons.event_available_rounded),
                 title: const Text('Due Date (optional)'),
                 subtitle: Text(
-                  _dueDate == null
-                      ? 'Not set'
-                      : DateFormatter.formatDate(_dueDate!),
+                  _dueDate == null ? 'Not set' : DateFormatter.formatDate(_dueDate!),
                 ),
                 trailing: _dueDate != null
                     ? IconButton(
@@ -878,9 +826,7 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(
-                    widget.existing == null ? 'Save Entry' : 'Update Entry',
-                  ),
+                  child: Text(widget.existing == null ? 'Save Entry' : 'Update Entry'),
                 ),
               ),
             ],
@@ -904,15 +850,15 @@ class _LendingEditorSheetState extends ConsumerState<_LendingEditorSheet> {
     setState(() => _saving = true);
     final db = ref.read(appDatabaseProvider);
     await db.upsertLending(
-          id: widget.existing?.id,
-          personName: name,
-          direction: _direction,
-          amountPaise: amount,
-          dateMs: _date.millisecondsSinceEpoch,
-          dueDateMs: _dueDate?.millisecondsSinceEpoch,
-          note: _noteCtrl.text,
-          reminderEnabled: _reminderEnabled,
-        );
+      id: widget.existing?.id,
+      personName: name,
+      direction: _direction,
+      amountPaise: amount,
+      dateMs: _date.millisecondsSinceEpoch,
+      dueDateMs: _dueDate?.millisecondsSinceEpoch,
+      note: _noteCtrl.text,
+      reminderEnabled: _reminderEnabled,
+    );
     if (_reminderEnabled) {
       await AutomationService.checkLendingDueReminders(db);
     }
@@ -993,17 +939,12 @@ class _RepaymentSheetState extends ConsumerState<_RepaymentSheet> {
               const SizedBox(height: 4),
               Text(
                 'Remaining: ${MoneyFormatter.format(widget.remainingPaise, symbol: symbol)}',
-                style: AppTheme.bodyStyle(
-                  size: 13,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: _amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: AppTheme.amountStyle(size: 18),
                 decoration: InputDecoration(
                   labelText: 'Repayment Amount ($symbol)',
@@ -1041,15 +982,11 @@ class _RepaymentSheetState extends ConsumerState<_RepaymentSheet> {
                 ),
                 if (_linkAccount) ...[
                   DropdownButtonFormField<String>(
-                    initialValue:
-                        _selectedAccountId ?? widget.accounts.first.id,
+                    initialValue: _selectedAccountId ?? widget.accounts.first.id,
                     decoration: const InputDecoration(labelText: 'Account'),
                     dropdownColor: AppColors.surfaceElevated,
                     items: widget.accounts
-                        .map(
-                          (a) =>
-                              DropdownMenuItem(value: a.id, child: Text(a.name)),
-                        )
+                        .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
                         .toList(growable: false),
                     onChanged: (v) => setState(() => _selectedAccountId = v),
                   ),

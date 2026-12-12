@@ -13,6 +13,7 @@ abstract final class AppTheme {
   }) {
     return TextStyle(
       fontFamily: displayFont,
+      fontFamilyFallback: const [bodyFont],
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -27,6 +28,7 @@ abstract final class AppTheme {
   }) {
     return TextStyle(
       fontFamily: displayFont,
+      fontFamilyFallback: const [bodyFont],
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -77,6 +79,7 @@ abstract final class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: displayFont,
+          fontFamilyFallback: [bodyFont],
           fontSize: 22,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,

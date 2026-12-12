@@ -123,8 +123,9 @@ abstract final class CsvService {
           ? 'Transfer'
           : (categoryMap[t.categoryId]?.name ?? 'Others');
       final accName = accountMap[t.accountId]?.name ?? 'Cash';
-      final toAccName =
-          t.toAccountId != null ? (accountMap[t.toAccountId]?.name ?? '') : '';
+      final toAccName = t.toAccountId != null
+          ? (accountMap[t.toAccountId]?.name ?? '')
+          : '';
       final tagNames = decodeTags(t.tagIdsJson)
           .map((id) => tagMap[id]?.name)
           .whereType<String>()
@@ -151,12 +152,14 @@ abstract final class CsvService {
     required String type,
     required int amountPaise,
     required String accountKey,
+    String? destination,
     String? note,
   }) {
     final minuteEpoch = dateTime.millisecondsSinceEpoch ~/ 60000;
     final cleanNote = (note ?? '').trim().toLowerCase();
     final cleanAcc = accountKey.trim().toLowerCase();
-    return '$minuteEpoch|$type|$amountPaise|$cleanAcc|$cleanNote';
+    final target = type == 'transfer' ? (destination ?? '').trim().toLowerCase() : '';
+    return '$minuteEpoch|$type|$amountPaise|$cleanAcc|$target|$cleanNote';
   }
 
   /// Parses CSV content in a background isolate and checks against [existingFingerprints].
@@ -165,10 +168,7 @@ abstract final class CsvService {
     required Set<String> existingFingerprints,
   }) {
     return Isolate.run(
-      () => parseCsvSync(
-        csvText: csvText,
-        existingFingerprints: existingFingerprints,
-      ),
+      () => parseCsvSync(csvText: csvText, existingFingerprints: existingFingerprints),
     );
   }
 
@@ -248,22 +248,20 @@ abstract final class CsvService {
       final timeRaw = cell(timeCol);
       final parsedDt = _parseDateAndTime(dateRaw, timeRaw);
       if (parsedDt == null) {
-        errors.add(CsvRowError(
-          rowNumber: rowNum,
-          message: 'Invalid date "$dateRaw".',
-        ));
+        errors.add(
+          CsvRowError(
+            rowNumber: rowNum,
+            message: 'Invalid date or time "$dateRaw $timeRaw".',
+          ),
+        );
         continue;
       }
 
       final amtRaw = cell(amtCol);
       final rawType = cell(typeCol).toLowerCase();
-      var parsedSigned =
-          MoneyFormatter.parseToPaise(amtRaw, allowNegative: true);
-      if (parsedSigned == null || parsedSigned == 0) {
-        errors.add(CsvRowError(
-          rowNumber: rowNum,
-          message: 'Invalid amount "$amtRaw".',
-        ));
+      var parsedSigned = MoneyFormatter.parseToPaise(amtRaw, allowNegative: true);
+      if (parsedSigned == null || parsedSigned.abs() <= 0) {
+        errors.add(CsvRowError(rowNumber: rowNum, message: 'Invalid amount "$amtRaw".'));
         continue;
       }
 
@@ -272,17 +270,17 @@ abstract final class CsvService {
         type = 'income';
       } else if (rawType.contains('transfer')) {
         type = 'transfer';
-      } else if (rawType.contains('expense') ||
-          rawType == 'debit' ||
-          rawType == 'dr') {
+      } else if (rawType.contains('expense') || rawType == 'debit' || rawType == 'dr') {
         type = 'expense';
       } else if (rawType.isEmpty) {
-        type = parsedSigned < 0 ? 'expense' : 'expense';
+        type = 'expense';
       } else {
-        errors.add(CsvRowError(
-          rowNumber: rowNum,
-          message: 'Unknown type "$rawType" (expected Expense/Income/Transfer).',
-        ));
+        errors.add(
+          CsvRowError(
+            rowNumber: rowNum,
+            message: 'Unknown type "$rawType" (expected Expense/Income/Transfer).',
+          ),
+        );
         continue;
       }
 
@@ -299,22 +297,34 @@ abstract final class CsvService {
       }
       final accountName = accRaw.isEmpty ? 'Cash' : accRaw;
 
+      if (type == 'transfer' &&
+          (toAccRaw.isEmpty || accountName.toLowerCase() == toAccRaw.toLowerCase())) {
+        errors.add(
+          CsvRowError(
+            rowNumber: rowNum,
+            message: 'Transfers need a different destination account.',
+          ),
+        );
+        continue;
+      }
+
       final noteRaw = cell(noteCol);
       final tagsRaw = cell(tagsCol);
       final tagNames = tagsRaw.isEmpty
           ? const <String>[]
           : tagsRaw
-              .split(RegExp(r'[;|,]'))
-              .map((s) => s.trim().replaceFirst(RegExp(r'^#'), ''))
-              .where((s) => s.isNotEmpty)
-              .toSet()
-              .toList(growable: false);
+                .split(RegExp(r'[;|,]'))
+                .map((s) => s.trim().replaceFirst(RegExp(r'^#'), ''))
+                .where((s) => s.isNotEmpty)
+                .toSet()
+                .toList(growable: false);
 
       final fp = buildFingerprint(
         dateTime: parsedDt,
         type: type,
         amountPaise: amountPaise,
         accountKey: accountName,
+        destination: toAccRaw,
         note: noteRaw,
       );
 
@@ -378,7 +388,15 @@ abstract final class CsvService {
       } catch (_) {}
     }
 
-    date ??= DateTime.tryParse(dateStr);
+    // DateTime.tryParse silently rolls invalid dates into the next month.
+    if (date == null && RegExp(r'^\d{4}-\d{2}-\d{2}[T ]').hasMatch(dateStr)) {
+      final stamp = DateTime.tryParse(dateStr);
+      if (stamp != null &&
+          DateFormat('yyyy-MM-dd', 'en_US').format(stamp) == dateStr.substring(0, 10)) {
+        if (timeStr.isEmpty) return stamp;
+        date = stamp;
+      }
+    }
     if (date == null) return null;
 
     var hour = 12;
@@ -392,10 +410,9 @@ abstract final class CsvService {
           break;
         } catch (_) {}
       }
-      if (t != null) {
-        hour = t.hour;
-        minute = t.minute;
-      }
+      if (t == null) return null;
+      hour = t.hour;
+      minute = t.minute;
     }
 
     return DateTime(date.year, date.month, date.day, hour, minute);

@@ -5,16 +5,25 @@ import 'package:gist_money/core/utils/money_formatter.dart';
 
 /// Built-in arithmetic calculator bottom sheet for transaction amounts.
 class CalculatorSheet extends StatefulWidget {
-  const CalculatorSheet({super.key, this.initialExpression = ''});
+  const CalculatorSheet({
+    super.key,
+    this.initialExpression = '',
+    this.symbol = MoneyFormatter.defaultSymbol,
+  });
 
   final String initialExpression;
+  final String symbol;
 
-  static Future<int?> show(BuildContext context, {String initial = ''}) {
+  static Future<int?> show(
+    BuildContext context, {
+    String initial = '',
+    String symbol = MoneyFormatter.defaultSymbol,
+  }) {
     return showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
-      builder: (_) => CalculatorSheet(initialExpression: initial),
+      builder: (_) => CalculatorSheet(initialExpression: initial, symbol: symbol),
     );
   }
 
@@ -35,10 +44,9 @@ class _CalculatorSheetState extends State<CalculatorSheet> {
   void _append(String token) {
     setState(() {
       _error = null;
+      if (_expr.length >= 256) return;
       if (_expr.isEmpty && ['+', '×', '÷'].contains(token)) return;
-      if (_expr.isNotEmpty &&
-          _isOp(token) &&
-          _isOp(_expr[_expr.length - 1])) {
+      if (_expr.isNotEmpty && _isOp(token) && _isOp(_expr[_expr.length - 1])) {
         _expr = _expr.substring(0, _expr.length - 1) + token;
         return;
       }
@@ -55,8 +63,7 @@ class _CalculatorSheetState extends State<CalculatorSheet> {
     });
   }
 
-  bool _isOp(String ch) =>
-      ch == '+' || ch == '-' || ch == '×' || ch == '÷' || ch == '−';
+  bool _isOp(String ch) => ch == '+' || ch == '-' || ch == '×' || ch == '÷' || ch == '−';
 
   void _backspace() {
     if (_expr.isEmpty) return;
@@ -95,13 +102,14 @@ class _CalculatorSheetState extends State<CalculatorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final previewPaise =
-        _expr.isEmpty ? null : MoneyFormatter.evaluateCalculatorToPaise(_expr);
-    final bottomPad = MediaQuery.viewPaddingOf(context).bottom;
+    final previewPaise = _expr.isEmpty
+        ? null
+        : MoneyFormatter.evaluateCalculatorToPaise(_expr);
+    final bottomPad = MediaQuery.viewInsetsOf(context).bottom;
 
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomPad),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -140,13 +148,11 @@ class _CalculatorSheetState extends State<CalculatorSheet> {
                   Text(
                     _error ??
                         (previewPaise != null && previewPaise >= 0
-                            ? '= ${MoneyFormatter.format(previewPaise)}'
+                            ? '= ${MoneyFormatter.format(previewPaise, symbol: widget.symbol)}'
                             : ''),
                     style: AppTheme.amountStyle(
                       size: 14,
-                      color: _error != null
-                          ? AppColors.expense
-                          : AppColors.textSecondary,
+                      color: _error != null ? AppColors.expense : AppColors.textSecondary,
                     ),
                   ),
                 ],
@@ -185,17 +191,11 @@ class _CalculatorSheetState extends State<CalculatorSheet> {
               children: [
                 Expanded(
                   flex: 2,
-                  child: _CalcButton(
-                    label: '0',
-                    onTap: () => _append('0'),
-                  ),
+                  child: _CalcButton(label: '0', onTap: () => _append('0')),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _CalcButton(
-                    label: '.',
-                    onTap: () => _append('.'),
-                  ),
+                  child: _CalcButton(label: '.', onTap: () => _append('.')),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -204,17 +204,21 @@ class _CalculatorSheetState extends State<CalculatorSheet> {
                       backgroundColor: AppColors.primaryButtonBg,
                       foregroundColor: AppColors.primaryButtonFg,
                       minimumSize: const Size.fromHeight(54),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
                     onPressed: () => _evaluate(applyAndClose: true),
-                    child: Text(
-                      'Done',
-                      style: AppTheme.titleStyle(
-                        size: 16,
-                        weight: FontWeight.w700,
-                        color: AppColors.primaryButtonFg,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Done',
+                        style: AppTheme.titleStyle(
+                          size: 16,
+                          weight: FontWeight.w700,
+                          color: AppColors.primaryButtonFg,
+                        ),
                       ),
                     ),
                   ),
@@ -253,11 +257,7 @@ class _CalcKey {
 }
 
 class _CalcButton extends StatelessWidget {
-  const _CalcButton({
-    required this.label,
-    required this.onTap,
-    this.textColor,
-  });
+  const _CalcButton({required this.label, required this.onTap, this.textColor});
 
   final String label;
   final VoidCallback onTap;

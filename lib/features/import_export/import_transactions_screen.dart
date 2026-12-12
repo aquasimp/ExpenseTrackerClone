@@ -344,6 +344,7 @@ class _ImportTransactionsScreenState
           type: t.type,
           amountPaise: t.amountPaise,
           accountKey: accNamesById[t.accountId] ?? 'Cash',
+          destination: accNamesById[t.toAccountId],
           note: t.note,
         );
       }).toSet();

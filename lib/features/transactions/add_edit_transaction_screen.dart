@@ -12,6 +12,7 @@ import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/db/seed_ids.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/providers/release2_providers.dart';
 import 'package:gist_money/data/services/attachment_service.dart';
 import 'package:gist_money/data/services/automation_service.dart';
 import 'package:gist_money/shared/widgets/calculator_sheet.dart';
@@ -21,22 +22,16 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 class AddEditTransactionScreen extends ConsumerStatefulWidget {
-  const AddEditTransactionScreen({
-    super.key,
-    this.transactionId,
-    this.initialType,
-  });
+  const AddEditTransactionScreen({super.key, this.transactionId, this.initialType});
 
   final String? transactionId;
   final String? initialType;
 
   @override
-  ConsumerState<AddEditTransactionScreen> createState() =>
-      _AddEditTransactionScreenState();
+  ConsumerState<AddEditTransactionScreen> createState() => _AddEditTransactionScreenState();
 }
 
-class _AddEditTransactionScreenState
-    extends ConsumerState<AddEditTransactionScreen> {
+class _AddEditTransactionScreenState extends ConsumerState<AddEditTransactionScreen> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   final _amountFocus = FocusNode();
@@ -134,10 +129,8 @@ class _AddEditTransactionScreenState
 
     final currencySymbol = ref.watch(currencySymbolProvider);
     final defaultAccountId = ref.watch(defaultAccountIdProvider);
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
-    final categories =
-        ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final categories = ref.watch(categoriesStreamProvider).asData?.value ?? const [];
     final tags = ref.watch(tagsStreamProvider).asData?.value ?? const [];
 
     // Ensure defaults once streams arrive
@@ -145,13 +138,10 @@ class _AddEditTransactionScreenState
         _accountId ??
         (accounts.any((a) => a.id == defaultAccountId)
             ? defaultAccountId
-            : (accounts.isNotEmpty
-                  ? accounts.first.id
-                  : SeedIds.cashAccountId));
+            : (accounts.isNotEmpty ? accounts.first.id : SeedIds.cashAccountId));
 
     final effectiveToAccountId =
-        _toAccountId ??
-        accounts.where((a) => a.id != effectiveAccountId).firstOrNull?.id;
+        _toAccountId ?? accounts.where((a) => a.id != effectiveAccountId).firstOrNull?.id;
 
     final filteredCats = categories
         .where((c) => c.type == _type || c.type == 'both')
@@ -162,16 +152,10 @@ class _AddEditTransactionScreenState
         ? _categoryId!
         : (filteredCats.any((c) => c.id == SeedIds.catOthers)
               ? SeedIds.catOthers
-              : (filteredCats.isNotEmpty
-                    ? filteredCats.first.id
-                    : SeedIds.catOthers));
+              : (filteredCats.isNotEmpty ? filteredCats.first.id : SeedIds.catOthers));
 
-    final selectedCat = categories
-        .where((c) => c.id == effectiveCatId)
-        .firstOrNull;
-    final selectedAccount = accounts
-        .where((a) => a.id == effectiveAccountId)
-        .firstOrNull;
+    final selectedCat = categories.where((c) => c.id == effectiveCatId).firstOrNull;
+    final selectedAccount = accounts.where((a) => a.id == effectiveAccountId).firstOrNull;
     final selectedToAccount = effectiveToAccountId == null
         ? null
         : accounts.where((a) => a.id == effectiveToAccountId).firstOrNull;
@@ -222,10 +206,7 @@ class _AddEditTransactionScreenState
                   Expanded(
                     child: Text(
                       _isEditing ? 'Edit transaction' : 'Add transaction',
-                      style: AppTheme.titleStyle(
-                        size: 21,
-                        weight: FontWeight.w600,
-                      ),
+                      style: AppTheme.titleStyle(size: 21, weight: FontWeight.w600),
                     ),
                   ),
                   if (_isEditing)
@@ -267,7 +248,10 @@ class _AddEditTransactionScreenState
                             const SizedBox(width: 14),
                             Flexible(
                               child: Text(
-                                DateFormatter.formatDate(_dateTime),
+                                DateFormatter.formatDate(
+                                  _dateTime,
+                                  pattern: ref.watch(dateFormatPatternProvider),
+                                ),
                                 style: AppTheme.titleStyle(
                                   size: 16.5,
                                   weight: FontWeight.w500,
@@ -296,7 +280,10 @@ class _AddEditTransactionScreenState
                             const SizedBox(width: 14),
                             Flexible(
                               child: Text(
-                                DateFormatter.formatTime(_dateTime),
+                                DateFormatter.formatTime(
+                                  _dateTime,
+                                  use24Hour: ref.watch(use24HourTimeProvider),
+                                ),
                                 style: AppTheme.titleStyle(
                                   size: 16.5,
                                   weight: FontWeight.w500,
@@ -317,10 +304,7 @@ class _AddEditTransactionScreenState
                 padding: const EdgeInsets.only(left: 34),
                 child: Text(
                   'Amount',
-                  style: AppTheme.bodyStyle(
-                    size: 13,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                 ),
               ),
               Row(
@@ -341,9 +325,7 @@ class _AddEditTransactionScreenState
                     child: TextField(
                       controller: _amountCtrl,
                       focusNode: _amountFocus,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: [
                         TextInputFormatter.withFunction(
                           (oldValue, newValue) =>
@@ -352,10 +334,7 @@ class _AddEditTransactionScreenState
                               : oldValue,
                         ),
                       ],
-                      style: AppTheme.amountStyle(
-                        size: 34,
-                        weight: FontWeight.w600,
-                      ),
+                      style: AppTheme.amountStyle(size: 34, weight: FontWeight.w600),
                       decoration: InputDecoration(
                         hintText: '0',
                         hintStyle: AppTheme.amountStyle(
@@ -434,7 +413,10 @@ class _AddEditTransactionScreenState
                     accounts: accounts,
                     selectedId: effectiveAccountId,
                     title: 'Transfer from',
-                    onSelect: (id) => setState(() => _accountId = id),
+                    onSelect: (id) => setState(() {
+                      if (id == effectiveToAccountId) _toAccountId = effectiveAccountId;
+                      _accountId = id;
+                    }),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -450,7 +432,12 @@ class _AddEditTransactionScreenState
                     accounts: accounts,
                     selectedId: effectiveToAccountId,
                     title: 'Transfer to',
-                    onSelect: (id) => setState(() => _toAccountId = id),
+                    onSelect: (id) => setState(() {
+                      if (id == effectiveAccountId && effectiveToAccountId != null) {
+                        _accountId = effectiveToAccountId;
+                      }
+                      _toAccountId = id;
+                    }),
                   ),
                 ),
               ],
@@ -465,11 +452,7 @@ class _AddEditTransactionScreenState
               // Write a note row matching SS7
               Row(
                 children: [
-                  const Icon(
-                    Icons.notes_rounded,
-                    color: AppColors.textSecondary,
-                    size: 21,
-                  ),
+                  const Icon(Icons.notes_rounded, color: AppColors.textSecondary, size: 21),
                   const SizedBox(width: 14),
                   Expanded(
                     child: TextField(
@@ -497,19 +480,12 @@ class _AddEditTransactionScreenState
               // Add tags header + ? help button
               Row(
                 children: [
-                  const Icon(
-                    Icons.tag_rounded,
-                    color: AppColors.textSecondary,
-                    size: 21,
-                  ),
+                  const Icon(Icons.tag_rounded, color: AppColors.textSecondary, size: 21),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       'Add tags',
-                      style: AppTheme.bodyStyle(
-                        size: 15,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTheme.bodyStyle(size: 15, color: AppColors.textSecondary),
                     ),
                   ),
                   IconButton(
@@ -550,10 +526,7 @@ class _AddEditTransactionScreenState
                       shape: const StadiumBorder(),
                       label: Text(
                         '+ New tag',
-                        style: AppTheme.bodyStyle(
-                          size: 13,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                       ),
                       onPressed: _createTagOnTheFly,
                     ),
@@ -595,8 +568,7 @@ class _AddEditTransactionScreenState
                 ),
               ),
 
-              if (_existingAttachments.isNotEmpty ||
-                  _newAttachments.isNotEmpty) ...[
+              if (_existingAttachments.isNotEmpty || _newAttachments.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.only(left: 34),
@@ -607,8 +579,7 @@ class _AddEditTransactionScreenState
                       for (final att in _existingAttachments)
                         _AttachmentThumb(
                           path: att.localPath,
-                          onTap: () =>
-                              PinchImageViewer.open(context, att.localPath),
+                          onTap: () => PinchImageViewer.open(context, att.localPath),
                           onRemove: () {
                             setState(() {
                               _existingAttachments.remove(att);
@@ -619,8 +590,7 @@ class _AddEditTransactionScreenState
                       for (final att in _newAttachments)
                         _AttachmentThumb(
                           path: att.localPath,
-                          onTap: () =>
-                              PinchImageViewer.open(context, att.localPath),
+                          onTap: () => PinchImageViewer.open(context, att.localPath),
                           onRemove: () {
                             setState(() {
                               _newAttachments.remove(att);
@@ -672,6 +642,11 @@ class _AddEditTransactionScreenState
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_dateTime),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(alwaysUse24HourFormat: ref.read(use24HourTimeProvider)),
+        child: child!,
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -686,8 +661,10 @@ class _AddEditTransactionScreenState
   }
 
   Future<void> _openCalculator() async {
+    _amountFocus.unfocus();
     final resultPaise = await CalculatorSheet.show(
       context,
+      symbol: ref.read(currencySymbolProvider),
       initial: _amountCtrl.text.trim(),
     );
     if (resultPaise != null && mounted) {
@@ -695,10 +672,7 @@ class _AddEditTransactionScreenState
     }
   }
 
-  Future<void> _pickCategory(
-    List<Category> initialCats,
-    String currentId,
-  ) async {
+  Future<void> _pickCategory(List<Category> initialCats, String currentId) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -710,8 +684,7 @@ class _AddEditTransactionScreenState
             return Consumer(
               builder: (ctx, sheetRef, _) {
                 final allCats =
-                    sheetRef.watch(categoriesStreamProvider).asData?.value ??
-                    initialCats;
+                    sheetRef.watch(categoriesStreamProvider).asData?.value ?? initialCats;
                 final cats = allCats
                     .where(
                       (c) =>
@@ -732,13 +705,14 @@ class _AddEditTransactionScreenState
                       height: MediaQuery.sizeOf(ctx).height * 0.65,
                       child: Column(
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
+
                             children: [
-                              Text(
-                                'Select category',
-                                style: AppTheme.titleStyle(size: 18),
-                              ),
+                              Text('Select category', style: AppTheme.titleStyle(size: 18)),
                               TextButton.icon(
                                 onPressed: () => _createCategoryOnTheFly(ctx),
                                 icon: const Icon(Icons.add_rounded, size: 18),
@@ -758,8 +732,7 @@ class _AddEditTransactionScreenState
                           Expanded(
                             child: ListView.separated(
                               itemCount: cats.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 6),
+                              separatorBuilder: (_, _) => const SizedBox(height: 6),
                               itemBuilder: (_, idx) {
                                 final cat = cats[idx];
                                 final isSel = cat.id == currentId;
@@ -780,9 +753,7 @@ class _AddEditTransactionScreenState
                                     cat.name,
                                     style: AppTheme.bodyStyle(
                                       size: 15,
-                                      weight: isSel
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
+                                      weight: isSel ? FontWeight.w600 : FontWeight.w400,
                                     ),
                                   ),
                                   trailing: isSel
@@ -833,9 +804,7 @@ class _AddEditTransactionScreenState
                       controller: nameCtrl,
                       autofocus: true,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        hintText: 'Category name',
-                      ),
+                      decoration: const InputDecoration(hintText: 'Category name'),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
@@ -844,8 +813,7 @@ class _AddEditTransactionScreenState
                       children: [
                         for (final color in AppColors.categoryPalette)
                           GestureDetector(
-                            onTap: () =>
-                                setDlgState(() => selectedColor = color),
+                            onTap: () => setDlgState(() => selectedColor = color),
                             child: Container(
                               width: 28,
                               height: 28,
@@ -853,10 +821,7 @@ class _AddEditTransactionScreenState
                                 color: color,
                                 shape: BoxShape.circle,
                                 border: selectedColor == color
-                                    ? Border.all(
-                                        color: Colors.white,
-                                        width: 2.5,
-                                      )
+                                    ? Border.all(color: Colors.white, width: 2.5)
                                     : null,
                               ),
                             ),
@@ -870,8 +835,7 @@ class _AddEditTransactionScreenState
                       children: [
                         for (final entry in CategoryIcons.allEntries.take(12))
                           InkWell(
-                            onTap: () =>
-                                setDlgState(() => selectedIcon = entry.key),
+                            onTap: () => setDlgState(() => selectedIcon = entry.key),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               width: 38,
@@ -970,22 +934,16 @@ class _AddEditTransactionScreenState
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        tileColor: isSel
-                            ? AppColors.surfaceElevated
-                            : Colors.transparent,
+                        tileColor: isSel ? AppColors.surfaceElevated : Colors.transparent,
                         leading: CircleAvatar(
-                          backgroundColor: Color(acc.colorHex)
-                              .withValues(alpha: 0.2),
+                          backgroundColor: Color(acc.colorHex).withValues(alpha: 0.2),
                           child: Icon(
                             _accountIcon(acc.type),
                             color: Color(acc.colorHex),
                             size: 20,
                           ),
                         ),
-                        title: Text(
-                          acc.name,
-                          style: AppTheme.bodyStyle(size: 15),
-                        ),
+                        title: Text(acc.name, style: AppTheme.bodyStyle(size: 15)),
                         subtitle: Text(
                           acc.type.replaceAll('_', ' ').toUpperCase(),
                           style: AppTheme.bodyStyle(
@@ -994,10 +952,7 @@ class _AddEditTransactionScreenState
                           ),
                         ),
                         trailing: isSel
-                            ? const Icon(
-                                Icons.check_rounded,
-                                color: AppColors.income,
-                              )
+                            ? const Icon(Icons.check_rounded, color: AppColors.income)
                             : null,
                         onTap: () {
                           onSelect(acc.id);
@@ -1038,9 +993,7 @@ class _AddEditTransactionScreenState
                   const SizedBox(height: 10),
                   TextField(
                     controller: emojiCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'Optional emoji (e.g. ✈️)',
-                    ),
+                    decoration: const InputDecoration(hintText: 'Optional emoji (e.g. ✈️)'),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -1106,19 +1059,13 @@ class _AddEditTransactionScreenState
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          'Tags for deeper insights',
-          style: AppTheme.titleStyle(size: 18),
-        ),
+        title: Text('Tags for deeper insights', style: AppTheme.titleStyle(size: 18)),
         content: Text(
           'Group transactions across categories — for example, track every meal, flight, and ticket for a "vacation 🌴" trip or separate "business" expenses.',
           style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Got it'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
         ],
       ),
     );
@@ -1158,9 +1105,8 @@ class _AddEditTransactionScreenState
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not attach image: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not attach image: $e')));
       }
     }
   }
@@ -1173,26 +1119,21 @@ class _AddEditTransactionScreenState
     if (_saving) return;
     final paise = MoneyFormatter.parseToPaise(_amountCtrl.text);
     if (paise == null || paise <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter an amount greater than 0')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Enter an amount greater than 0')));
       return;
     }
 
     if (_type == 'transfer') {
       if (effectiveToAccountId == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Add a second account before making a transfer'),
-          ),
+          const SnackBar(content: Text('Add a second account before making a transfer')),
         );
         return;
       }
       if (effectiveAccountId == effectiveToAccountId) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Source and destination accounts must differ'),
-          ),
+          const SnackBar(content: Text('Source and destination accounts must differ')),
         );
         return;
       }
@@ -1228,19 +1169,19 @@ class _AddEditTransactionScreenState
       );
       if (expenseDate != null) {
         unawaited(
-          AutomationService.evaluateBudgetsForMonth(db, expenseDate).catchError(
-            (Object error, StackTrace stack) {
-              debugPrint('Could not check budget alerts: $error');
-            },
-          ),
+          AutomationService.evaluateBudgetsForMonth(db, expenseDate).catchError((
+            Object error,
+            StackTrace stack,
+          ) {
+            debugPrint('Could not check budget alerts: $error');
+          }),
         );
       }
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save the transaction.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Could not save the transaction.')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1251,10 +1192,7 @@ class _AddEditTransactionScreenState
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          'Delete transaction?',
-          style: AppTheme.titleStyle(size: 18),
-        ),
+        title: Text('Delete transaction?', style: AppTheme.titleStyle(size: 18)),
         content: Text(
           'This will remove the transaction and update your account balance.',
           style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
@@ -1276,9 +1214,7 @@ class _AddEditTransactionScreenState
       ),
     );
     if (ok == true && mounted) {
-      await ref
-          .read(appDatabaseProvider)
-          .softDeleteTransaction(widget.transactionId!);
+      await ref.read(appDatabaseProvider).softDeleteTransaction(widget.transactionId!);
       if (mounted) context.pop();
     }
   }
@@ -1300,11 +1236,7 @@ class _CircleBackButton extends StatelessWidget {
           color: AppColors.surfaceElevated,
           shape: BoxShape.circle,
         ),
-        child: const Icon(
-          Icons.arrow_back_rounded,
-          color: AppColors.textPrimary,
-          size: 20,
-        ),
+        child: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary, size: 20),
       ),
     );
   }
@@ -1318,11 +1250,7 @@ class _TypeSegmentedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = [
-      ('expense', 'Expense'),
-      ('income', 'Income'),
-      ('transfer', 'Transfer'),
-    ];
+    const items = [('expense', 'Expense'), ('income', 'Income'), ('transfer', 'Transfer')];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -1337,25 +1265,29 @@ class _TypeSegmentedBar extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => onChanged(item.$1),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 230),
+                  curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
                     color: selected == item.$1
-                        ? AppColors.pillActive
+                        ? AppColors.navActive.withValues(alpha: .14)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    item.$2,
-                    style: AppTheme.titleStyle(
-                      size: 14.5,
-                      weight: selected == item.$1
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      color: selected == item.$1
-                          ? AppColors.textPrimary
-                          : AppColors.textSecondary,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      item.$2,
+                      style: AppTheme.titleStyle(
+                        size: 14.5,
+                        weight: selected == item.$1 ? FontWeight.w600 : FontWeight.w500,
+                        color: selected == item.$1
+                            ? AppColors.navActive
+                            : AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -1397,20 +1329,14 @@ class _PickerRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: AppTheme.bodyStyle(
-                      size: 12.5,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 12.5, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.titleStyle(
-                      size: 17,
-                      weight: FontWeight.w500,
-                    ),
+                    style: AppTheme.titleStyle(size: 17, weight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -1428,11 +1354,7 @@ class _PickerRow extends StatelessWidget {
 }
 
 class _TagSelectChip extends StatelessWidget {
-  const _TagSelectChip({
-    required this.tag,
-    required this.selected,
-    required this.onTap,
-  });
+  const _TagSelectChip({required this.tag, required this.selected, required this.onTap});
 
   final Tag tag;
   final bool selected;
@@ -1466,9 +1388,7 @@ class _TagSelectChip extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? tagColor : AppColors.scaffoldBg,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? tagColor : AppColors.textSubtle,
-                ),
+                border: Border.all(color: selected ? tagColor : AppColors.textSubtle),
               ),
             ),
             const SizedBox(width: 8),
@@ -1488,11 +1408,7 @@ class _TagSelectChip extends StatelessWidget {
 }
 
 class _AttachmentThumb extends StatelessWidget {
-  const _AttachmentThumb({
-    required this.path,
-    required this.onTap,
-    required this.onRemove,
-  });
+  const _AttachmentThumb({required this.path, required this.onTap, required this.onRemove});
 
   final String path;
   final VoidCallback onTap;

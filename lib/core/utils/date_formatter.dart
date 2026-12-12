@@ -23,6 +23,12 @@ abstract final class DateFormatter {
 
   static String formatMonthYear(DateTime dt) => _monthYearFmt.format(dt);
 
+  static String reportingMonth(DateTime start) {
+    if (start.day == 1) return formatMonthYear(start);
+    final last = DateTime(start.year, start.month + 1, start.day - 1);
+    return '${formatShortDay(start)} – ${formatDate(last)}';
+  }
+
   static String formatShortDay(DateTime dt) => _shortDayFmt.format(dt);
 
   static String formatIsoDate(DateTime dt) => _isoDateFmt.format(dt);

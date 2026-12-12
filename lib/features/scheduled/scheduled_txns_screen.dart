@@ -15,8 +15,7 @@ class ScheduledTxnsScreen extends ConsumerStatefulWidget {
   const ScheduledTxnsScreen({super.key});
 
   @override
-  ConsumerState<ScheduledTxnsScreen> createState() =>
-      _ScheduledTxnsScreenState();
+  ConsumerState<ScheduledTxnsScreen> createState() => _ScheduledTxnsScreenState();
 }
 
 class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
@@ -24,12 +23,9 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rules =
-        ref.watch(scheduledTxnsStreamProvider).asData?.value ?? const [];
-    final categories =
-        ref.watch(categoriesStreamProvider).asData?.value ?? const [];
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final rules = ref.watch(scheduledTxnsStreamProvider).asData?.value ?? const [];
+    final categories = ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
     final symbol = ref.watch(currencySymbolProvider);
     final datePattern = ref.watch(dateFormatPatternProvider);
     final use24h = ref.watch(use24HourTimeProvider);
@@ -37,11 +33,13 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
     final catMap = {for (final c in categories) c.id: c};
     final accMap = {for (final a in accounts) a.id: a};
 
-    final filtered = rules.where((r) {
-      if (_filter == 'active') return r.isActive;
-      if (_filter == 'paused') return !r.isActive;
-      return true;
-    }).toList(growable: false);
+    final filtered = rules
+        .where((r) {
+          if (_filter == 'active') return r.isActive;
+          if (_filter == 'paused') return !r.isActive;
+          return true;
+        })
+        .toList(growable: false);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
@@ -93,8 +91,7 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
                             width: 56,
                             height: 56,
                             decoration: BoxDecoration(
-                              color:
-                                  AppColors.accentScheduled.withValues(alpha: 0.14),
+                              color: AppColors.accentScheduled.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: const Icon(
@@ -119,10 +116,8 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
                           ),
                           const SizedBox(height: 18),
                           FilledButton.icon(
-                            onPressed: () => _openEditor(
-                              accounts: accounts,
-                              categories: categories,
-                            ),
+                            onPressed: () =>
+                                _openEditor(accounts: accounts, categories: categories),
                             icon: const Icon(Icons.add_rounded),
                             label: const Text('Schedule a Transaction'),
                           ),
@@ -140,13 +135,14 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
                         rule: r,
                         category: r.categoryId != null ? catMap[r.categoryId] : null,
                         account: accMap[r.accountId],
-                        toAccount:
-                            r.toAccountId != null ? accMap[r.toAccountId] : null,
+                        toAccount: r.toAccountId != null ? accMap[r.toAccountId] : null,
                         symbol: symbol,
                         datePattern: datePattern,
                         use24h: use24h,
                         onToggleActive: (active) async {
-                          await ref.read(appDatabaseProvider).upsertScheduledTxn(
+                          await ref
+                              .read(appDatabaseProvider)
+                              .upsertScheduledTxn(
                                 id: r.id,
                                 title: r.title,
                                 type: r.type,
@@ -164,7 +160,7 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
                         },
                         onRunNow: () async {
                           final db = ref.read(appDatabaseProvider);
-                          await AutomationService.runScheduledTxnNow(db, r);
+                          if (!await AutomationService.runScheduledTxnNow(db, r)) return;
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -243,11 +239,7 @@ class _ScheduledTxnsScreenState extends ConsumerState<ScheduledTxnsScreen> {
 }
 
 class _FilterChipBtn extends StatelessWidget {
-  const _FilterChipBtn({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _FilterChipBtn({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -350,18 +342,12 @@ class _ScheduledCard extends StatelessWidget {
                   children: [
                     Text(
                       rule.title,
-                      style: AppTheme.bodyStyle(
-                        size: 15,
-                        weight: FontWeight.w600,
-                      ),
+                      style: AppTheme.bodyStyle(size: 15, weight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '$freqText · $accountLine',
-                      style: AppTheme.bodyStyle(
-                        size: 12,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
@@ -384,9 +370,7 @@ class _ScheduledCard extends StatelessWidget {
               Icon(
                 Icons.schedule_rounded,
                 size: 15,
-                color: isDueOrOverdue
-                    ? AppColors.warning
-                    : AppColors.textSecondary,
+                color: isDueOrOverdue ? AppColors.warning : AppColors.textSecondary,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -394,16 +378,11 @@ class _ScheduledCard extends StatelessWidget {
                   'Next: ${DateFormatter.formatDate(nextDt, pattern: datePattern)} · ${DateFormatter.formatTime(nextDt, use24Hour: use24h)}',
                   style: AppTheme.bodyStyle(
                     size: 12,
-                    color: isDueOrOverdue
-                        ? AppColors.warning
-                        : AppColors.textSecondary,
+                    color: isDueOrOverdue ? AppColors.warning : AppColors.textSecondary,
                   ),
                 ),
               ),
-              Switch.adaptive(
-                value: rule.isActive,
-                onChanged: onToggleActive,
-              ),
+              Switch.adaptive(value: rule.isActive, onChanged: onToggleActive),
             ],
           ),
           const SizedBox(height: 8),
@@ -449,8 +428,7 @@ class _ScheduledEditorSheet extends ConsumerStatefulWidget {
   final List<Category> categories;
 
   @override
-  ConsumerState<_ScheduledEditorSheet> createState() =>
-      _ScheduledEditorSheetState();
+  ConsumerState<_ScheduledEditorSheet> createState() => _ScheduledEditorSheetState();
 }
 
 class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
@@ -479,17 +457,16 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
       text: ex != null ? MoneyFormatter.formatPlainInput(ex.amountPaise) : '',
     );
     _noteCtrl = TextEditingController(text: ex?.note ?? '');
-    _accountId = ex?.accountId ??
+    _accountId =
+        ex?.accountId ??
         (widget.accounts.any((a) => a.id == defaultAccId)
             ? defaultAccId
             : widget.accounts.first.id);
-    _toAccountId = ex?.toAccountId ??
-        (widget.accounts.length > 1
-            ? widget.accounts[1].id
-            : widget.accounts.first.id);
+    _toAccountId =
+        ex?.toAccountId ??
+        (widget.accounts.length > 1 ? widget.accounts[1].id : widget.accounts.first.id);
     final initCats = _catsForType(_type);
-    _categoryId =
-        ex?.categoryId ?? (initCats.isNotEmpty ? initCats.first.id : null);
+    _categoryId = ex?.categoryId ?? (initCats.isNotEmpty ? initCats.first.id : null);
     _frequency = ex?.frequency ?? 'monthly';
     _intervalCount = ex?.intervalCount ?? 1;
     _nextRun = ex != null
@@ -560,9 +537,7 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: AppTheme.amountStyle(size: 18),
                 decoration: InputDecoration(
                   labelText: 'Amount ($symbol)',
@@ -592,9 +567,7 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
                 ),
                 dropdownColor: AppColors.surfaceElevated,
                 items: widget.accounts
-                    .map(
-                      (a) => DropdownMenuItem(value: a.id, child: Text(a.name)),
-                    )
+                    .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
                     .toList(growable: false),
                 onChanged: (v) {
                   if (v != null) setState(() => _accountId = v);
@@ -609,10 +582,7 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
                   decoration: const InputDecoration(labelText: 'To Account'),
                   dropdownColor: AppColors.surfaceElevated,
                   items: widget.accounts
-                      .map(
-                        (a) =>
-                            DropdownMenuItem(value: a.id, child: Text(a.name)),
-                      )
+                      .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
                       .toList(growable: false),
                   onChanged: (v) {
                     if (v != null) setState(() => _toAccountId = v);
@@ -658,12 +628,9 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
                       dropdownColor: AppColors.surfaceElevated,
                       items: const [
                         DropdownMenuItem(value: 'daily', child: Text('Daily')),
-                        DropdownMenuItem(
-                            value: 'weekly', child: Text('Weekly')),
-                        DropdownMenuItem(
-                            value: 'monthly', child: Text('Monthly')),
-                        DropdownMenuItem(
-                            value: 'yearly', child: Text('Yearly')),
+                        DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
+                        DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                        DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
                       ],
                       onChanged: (v) {
                         if (v != null) setState(() => _frequency = v);
@@ -677,10 +644,7 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
                       decoration: const InputDecoration(labelText: 'Every'),
                       dropdownColor: AppColors.surfaceElevated,
                       items: [1, 2, 3, 4, 6, 12]
-                          .map(
-                            (n) =>
-                                DropdownMenuItem(value: n, child: Text('${n}x')),
-                          )
+                          .map((n) => DropdownMenuItem(value: n, child: Text('${n}x')))
                           .toList(growable: false),
                       onChanged: (v) {
                         if (v != null) setState(() => _intervalCount = v);
@@ -745,9 +709,7 @@ class _ScheduledEditorSheetState extends ConsumerState<_ScheduledEditorSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(
-                    widget.existing == null ? 'Create Schedule' : 'Save Changes',
-                  ),
+                  child: Text(widget.existing == null ? 'Create Schedule' : 'Save Changes'),
                 ),
               ),
             ],

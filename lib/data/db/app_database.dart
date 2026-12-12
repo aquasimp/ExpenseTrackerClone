@@ -13,14 +13,12 @@ class Accounts extends Table {
   TextColumn get name => text()();
   // cash | bank | credit_card | wallet | savings | investments
   TextColumn get type => text()();
-  IntColumn get openingBalancePaise =>
-      integer().withDefault(const Constant(0))();
+  IntColumn get openingBalancePaise => integer().withDefault(const Constant(0))();
   IntColumn get colorHex => integer()();
   IntColumn get creditLimitPaise => integer().nullable()();
   IntColumn get statementDay => integer().nullable()();
   IntColumn get paymentDueDay => integer().nullable()();
-  BoolColumn get billReminderEnabled =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get billReminderEnabled => boolean().withDefault(const Constant(false))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
@@ -141,8 +139,7 @@ class ScheduledTxns extends Table {
   TextColumn get frequency => text()();
   IntColumn get intervalCount => integer().withDefault(const Constant(1))();
   IntColumn get nextRunMs => integer()();
-  BoolColumn get reminderEnabled =>
-      boolean().withDefault(const Constant(true))();
+  BoolColumn get reminderEnabled => boolean().withDefault(const Constant(true))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
@@ -164,8 +161,7 @@ class Lendings extends Table {
   TextColumn get note => text().nullable()();
   // pending | partial | settled
   TextColumn get status => text()();
-  BoolColumn get reminderEnabled =>
-      boolean().withDefault(const Constant(true))();
+  BoolColumn get reminderEnabled => boolean().withDefault(const Constant(true))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
@@ -215,7 +211,7 @@ class AppSettings extends Table {
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'gist_money'));
+    : super(executor ?? driftDatabase(name: 'gist_money'));
 
   static const _uuid = Uuid();
 
@@ -227,11 +223,11 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await seedDefaults();
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await seedDefaults();
+    },
+  );
 
   static String newId() => _uuid.v4();
 
@@ -262,7 +258,7 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'utensils',
           AppColors.catAmber.toARGB32(),
-          0
+          0,
         ),
         (
           SeedIds.catGroceries,
@@ -270,7 +266,7 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'groceries',
           AppColors.catGreen.toARGB32(),
-          1
+          1,
         ),
         (
           SeedIds.catShopping,
@@ -278,7 +274,7 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'shopping',
           AppColors.catBlue.toARGB32(),
-          2
+          2,
         ),
         (
           SeedIds.catEntertainment,
@@ -286,7 +282,7 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'entertainment',
           AppColors.catGreen.toARGB32(),
-          3
+          3,
         ),
         (
           SeedIds.catTravel,
@@ -294,31 +290,17 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'travel',
           AppColors.catPurple.toARGB32(),
-          4
+          4,
         ),
-        (
-          SeedIds.catBills,
-          'Bills',
-          'expense',
-          'bills',
-          AppColors.catCrimson.toARGB32(),
-          5
-        ),
-        (
-          SeedIds.catRent,
-          'Rent',
-          'expense',
-          'rent',
-          AppColors.catDarkTeal.toARGB32(),
-          6
-        ),
+        (SeedIds.catBills, 'Bills', 'expense', 'bills', AppColors.catCrimson.toARGB32(), 5),
+        (SeedIds.catRent, 'Rent', 'expense', 'rent', AppColors.catDarkTeal.toARGB32(), 6),
         (
           SeedIds.catHealth,
           'Health',
           'expense',
           'health',
           AppColors.catTerracotta.toARGB32(),
-          7
+          7,
         ),
         (
           SeedIds.catEducation,
@@ -326,7 +308,7 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'education',
           AppColors.catBlue.toARGB32(),
-          8
+          8,
         ),
         (
           SeedIds.catTransport,
@@ -334,23 +316,16 @@ class AppDatabase extends _$AppDatabase {
           'expense',
           'transport',
           AppColors.catAmber.toARGB32(),
-          9
+          9,
         ),
-        (
-          SeedIds.catSalary,
-          'Salary',
-          'income',
-          'salary',
-          AppColors.income.toARGB32(),
-          10
-        ),
+        (SeedIds.catSalary, 'Salary', 'income', 'salary', AppColors.income.toARGB32(), 10),
         (
           SeedIds.catOthers,
           'Others',
           'both',
           'others',
           AppColors.textSecondary.toARGB32(),
-          11
+          11,
         ),
       ];
 
@@ -406,7 +381,9 @@ class AppDatabase extends _$AppDatabase {
         AppSettingsCompanion.insert(key: 'currency_symbol', value: '₹'),
         AppSettingsCompanion.insert(key: 'currency_code', value: 'INR'),
         AppSettingsCompanion.insert(
-            key: 'default_account_id', value: SeedIds.cashAccountId),
+          key: 'default_account_id',
+          value: SeedIds.cashAccountId,
+        ),
         AppSettingsCompanion.insert(key: 'first_day_of_week', value: '1'),
         AppSettingsCompanion.insert(key: 'first_day_of_month', value: '1'),
         AppSettingsCompanion.insert(key: 'date_format', value: 'dd MMM yyyy'),
@@ -418,8 +395,7 @@ class AppDatabase extends _$AppDatabase {
         AppSettingsCompanion.insert(key: 'notify_scheduled', value: 'true'),
         AppSettingsCompanion.insert(key: 'notify_cc_bills', value: 'true'),
         AppSettingsCompanion.insert(key: 'notify_lending', value: 'true'),
-        AppSettingsCompanion.insert(
-            key: 'notify_daily_reminder', value: 'false'),
+        AppSettingsCompanion.insert(key: 'notify_daily_reminder', value: 'false'),
         AppSettingsCompanion.insert(key: 'notify_daily_time', value: '20:30'),
         AppSettingsCompanion.insert(key: 'notify_weekly_digest', value: 'false'),
         AppSettingsCompanion.insert(key: 'alerts_configured', value: 'false'),
@@ -437,15 +413,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<String?> getSetting(String key) async {
-    final row = await (select(appSettings)..where((t) => t.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (select(
+      appSettings,
+    )..where((t) => t.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
   Future<void> setSetting(String key, String value) async {
-    await into(appSettings).insertOnConflictUpdate(
-      AppSettingsCompanion.insert(key: key, value: value),
-    );
+    await into(appSettings)
+        .insertOnConflictUpdate(AppSettingsCompanion.insert(key: key, value: value));
   }
 
   Future<void> markPendingSync() async {
@@ -488,9 +464,9 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
-    final existing = await (select(accounts)
-          ..where((t) => t.id.equals(targetId)))
-        .getSingleOrNull();
+    final existing = await (select(
+      accounts,
+    )..where((t) => t.id.equals(targetId))).getSingleOrNull();
 
     await into(accounts).insertOnConflictUpdate(
       AccountsCompanion.insert(
@@ -515,10 +491,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> softDeleteAccount(String id) async {
     final now = nowMs();
     await (update(accounts)..where((t) => t.id.equals(id))).write(
-      AccountsCompanion(
-        deletedAt: Value(now),
-        updatedAt: Value(now),
-      ),
+      AccountsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
     await markPendingSync();
   }
@@ -554,9 +527,9 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
-    final existing = await (select(categories)
-          ..where((t) => t.id.equals(targetId)))
-        .getSingleOrNull();
+    final existing = await (select(
+      categories,
+    )..where((t) => t.id.equals(targetId))).getSingleOrNull();
 
     await into(categories).insertOnConflictUpdate(
       CategoriesCompanion.insert(
@@ -579,10 +552,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> softDeleteCategory(String id) async {
     final now = nowMs();
     await (update(categories)..where((t) => t.id.equals(id))).write(
-      CategoriesCompanion(
-        deletedAt: Value(now),
-        updatedAt: Value(now),
-      ),
+      CategoriesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
     await markPendingSync();
   }
@@ -611,9 +581,9 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
-    final existing =
-        await (select(tags)..where((t) => t.id.equals(targetId)))
-            .getSingleOrNull();
+    final existing = await (select(
+      tags,
+    )..where((t) => t.id.equals(targetId))).getSingleOrNull();
 
     await into(tags).insertOnConflictUpdate(
       TagsCompanion.insert(
@@ -633,10 +603,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> softDeleteTag(String id) async {
     final now = nowMs();
     await (update(tags)..where((t) => t.id.equals(id))).write(
-      TagsCompanion(
-        deletedAt: Value(now),
-        updatedAt: Value(now),
-      ),
+      TagsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
     await markPendingSync();
   }
@@ -664,23 +631,21 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<Transaction?> getTransactionById(String id) {
-    return (select(transactions)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    return (select(
+      transactions,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
   }
 
   Stream<List<Attachment>> watchAttachmentsForTransaction(String txnId) {
-    return (select(attachments)
-          ..where(
-              (a) => a.transactionId.equals(txnId) & a.deletedAt.isNull()))
-        .watch();
+    return (select(
+      attachments,
+    )..where((a) => a.transactionId.equals(txnId) & a.deletedAt.isNull())).watch();
   }
 
   Future<List<Attachment>> getAttachmentsForTransaction(String txnId) {
-    return (select(attachments)
-          ..where(
-              (a) => a.transactionId.equals(txnId) & a.deletedAt.isNull()))
-        .get();
+    return (select(
+      attachments,
+    )..where((a) => a.transactionId.equals(txnId) & a.deletedAt.isNull())).get();
   }
 
   Future<String> upsertTransaction({
@@ -695,20 +660,19 @@ class AppDatabase extends _$AppDatabase {
     List<String> tagIds = const [],
     String? scheduledTxnId,
     String? lendingId,
-    List<({String id, String localPath, String fileName, int sizeBytes})>
-        newAttachments = const [],
+    List<({String id, String localPath, String fileName, int sizeBytes})> newAttachments =
+        const [],
     List<String> removedAttachmentIds = const [],
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
 
     await transaction(() async {
-      final existing = await (select(transactions)
-            ..where((t) => t.id.equals(targetId)))
-          .getSingleOrNull();
+      final existing = await (select(
+        transactions,
+      )..where((t) => t.id.equals(targetId))).getSingleOrNull();
 
-      final cleanNote =
-          (note == null || note.trim().isEmpty) ? null : note.trim();
+      final cleanNote = (note == null || note.trim().isEmpty) ? null : note.trim();
       final uniqueTagIds = tagIds.toSet().toList();
 
       await into(transactions).insertOnConflictUpdate(
@@ -731,9 +695,9 @@ class AppDatabase extends _$AppDatabase {
       );
 
       // Update transaction_tags tombstones cleanly.
-      final existingJoins = await (select(transactionTags)
-            ..where((jt) => jt.transactionId.equals(targetId)))
-          .get();
+      final existingJoins = await (select(
+        transactionTags,
+      )..where((jt) => jt.transactionId.equals(targetId))).get();
       final existingByTag = {for (final j in existingJoins) j.tagId: j};
 
       for (final tagId in uniqueTagIds) {
@@ -750,16 +714,12 @@ class AppDatabase extends _$AppDatabase {
       for (final oldTagId in existingByTag.keys) {
         if (!uniqueTagIds.contains(oldTagId) &&
             existingByTag[oldTagId]!.deletedAt == null) {
-          await (update(transactionTags)
-                ..where((jt) =>
-                    jt.transactionId.equals(targetId) &
-                    jt.tagId.equals(oldTagId)))
+          await (update(transactionTags)..where(
+                (jt) => jt.transactionId.equals(targetId) & jt.tagId.equals(oldTagId),
+              ))
               .write(
-            TransactionTagsCompanion(
-              deletedAt: Value(now),
-              updatedAt: Value(now),
-            ),
-          );
+                TransactionTagsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+              );
         }
       }
 
@@ -779,10 +739,7 @@ class AppDatabase extends _$AppDatabase {
 
       for (final attId in removedAttachmentIds) {
         await (update(attachments)..where((a) => a.id.equals(attId))).write(
-          AttachmentsCompanion(
-            deletedAt: Value(now),
-            updatedAt: Value(now),
-          ),
+          AttachmentsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
         );
       }
       await setSetting('pending_changes', 'true');
@@ -796,24 +753,13 @@ class AppDatabase extends _$AppDatabase {
     final now = nowMs();
     await transaction(() async {
       await (update(transactions)..where((t) => t.id.equals(id))).write(
-        TransactionsCompanion(
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
+        TransactionsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
-      await (update(transactionTags)..where((jt) => jt.transactionId.equals(id)))
-          .write(
-        TransactionTagsCompanion(
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
+      await (update(transactionTags)..where((jt) => jt.transactionId.equals(id))).write(
+        TransactionTagsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
-      await (update(attachments)..where((a) => a.transactionId.equals(id)))
-          .write(
-        AttachmentsCompanion(
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
+      await (update(attachments)..where((a) => a.transactionId.equals(id))).write(
+        AttachmentsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
     });
     await markPendingSync();
@@ -863,9 +809,9 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
-    final existing = await (select(budgets)
-          ..where((b) => b.id.equals(targetId)))
-        .getSingleOrNull();
+    final existing = await (select(
+      budgets,
+    )..where((b) => b.id.equals(targetId))).getSingleOrNull();
 
     await into(budgets).insertOnConflictUpdate(
       BudgetsCompanion.insert(
@@ -892,10 +838,7 @@ class AppDatabase extends _$AppDatabase {
     required String monthKey,
   }) async {
     await (update(budgets)..where((b) => b.id.equals(id))).write(
-      BudgetsCompanion(
-        lastNotifiedTier: Value(tier),
-        lastNotifiedMonth: Value(monthKey),
-      ),
+      BudgetsCompanion(lastNotifiedTier: Value(tier), lastNotifiedMonth: Value(monthKey)),
     );
   }
 
@@ -940,9 +883,9 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
-    final existing = await (select(scheduledTxns)
-          ..where((s) => s.id.equals(targetId)))
-        .getSingleOrNull();
+    final existing = await (select(
+      scheduledTxns,
+    )..where((s) => s.id.equals(targetId))).getSingleOrNull();
 
     await into(scheduledTxns).insertOnConflictUpdate(
       ScheduledTxnsCompanion.insert(
@@ -968,16 +911,40 @@ class AppDatabase extends _$AppDatabase {
     return targetId;
   }
 
-  Future<void> advanceScheduledTxnNextRun(String id, int nextRunMs) async {
-    final now = nowMs();
-    await (update(scheduledTxns)..where((s) => s.id.equals(id))).write(
-      ScheduledTxnsCompanion(
-        nextRunMs: Value(nextRunMs),
-        updatedAt: Value(now),
-      ),
-    );
-    await markPendingSync();
-  }
+  /// Claim the occurrence before inserting its entries. A stale screen or
+  /// competing worker must not post the same occurrence twice.
+  Future<bool> postScheduledEntries(ScheduledTxn rule, List<int> dates, int nextRunMs) =>
+      transaction(() async {
+        final claimed =
+            await (update(scheduledTxns)..where(
+                  (s) =>
+                      s.id.equals(rule.id) &
+                      s.deletedAt.isNull() &
+                      s.updatedAt.equals(rule.updatedAt) &
+                      s.nextRunMs.equals(rule.nextRunMs) &
+                      s.isActive.equals(rule.isActive),
+                ))
+                .write(
+                  ScheduledTxnsCompanion(
+                    nextRunMs: Value(nextRunMs),
+                    updatedAt: Value(nowMs()),
+                  ),
+                );
+        if (claimed == 0) return false;
+        for (final date in dates) {
+          await upsertTransaction(
+            type: rule.type,
+            amountPaise: rule.amountPaise,
+            dateTimeMs: date,
+            accountId: rule.accountId,
+            toAccountId: rule.toAccountId,
+            categoryId: rule.categoryId,
+            note: rule.note ?? rule.title,
+            scheduledTxnId: rule.id,
+          );
+        }
+        return true;
+      });
 
   Future<void> softDeleteScheduledTxn(String id) async {
     final now = nowMs();
@@ -1025,16 +992,16 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     final targetId = id ?? newId();
-    final existing = await (select(lendings)
-          ..where((l) => l.id.equals(targetId)))
-        .getSingleOrNull();
+    final existing = await (select(
+      lendings,
+    )..where((l) => l.id.equals(targetId))).getSingleOrNull();
 
     final paid = existing?.paidPaise ?? 0;
     final status = paid >= amountPaise
         ? 'settled'
         : paid > 0
-            ? 'partial'
-            : 'pending';
+        ? 'partial'
+        : 'pending';
 
     await into(lendings).insertOnConflictUpdate(
       LendingsCompanion.insert(
@@ -1066,9 +1033,9 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final now = nowMs();
     await transaction(() async {
-      final record = await (select(lendings)
-            ..where((l) => l.id.equals(lendingId) & l.deletedAt.isNull()))
-          .getSingleOrNull();
+      final record = await (select(
+        lendings,
+      )..where((l) => l.id.equals(lendingId) & l.deletedAt.isNull())).getSingleOrNull();
       if (record == null) return;
 
       String? linkedTxnId;
@@ -1111,8 +1078,8 @@ class AppDatabase extends _$AppDatabase {
       final newStatus = newPaid >= record.amountPaise
           ? 'settled'
           : newPaid > 0
-              ? 'partial'
-              : 'pending';
+          ? 'partial'
+          : 'pending';
 
       await (update(lendings)..where((l) => l.id.equals(lendingId))).write(
         LendingsCompanion(
@@ -1131,13 +1098,8 @@ class AppDatabase extends _$AppDatabase {
       await (update(lendings)..where((l) => l.id.equals(id))).write(
         LendingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
-      await (update(lendingRepayments)
-            ..where((r) => r.lendingId.equals(id)))
-          .write(
-        LendingRepaymentsCompanion(
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
+      await (update(lendingRepayments)..where((r) => r.lendingId.equals(id))).write(
+        LendingRepaymentsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
     });
     await markPendingSync();
@@ -1146,44 +1108,32 @@ class AppDatabase extends _$AppDatabase {
   // -------------------- CLOUD SYNC & RESET --------------------
 
   Future<List<Account>> getAccountsSince(int sinceMs) =>
-      (select(accounts)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(accounts)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<Category>> getCategoriesSince(int sinceMs) =>
-      (select(categories)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(categories)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<Tag>> getTagsSince(int sinceMs) =>
-      (select(tags)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(tags)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<Transaction>> getTransactionsSince(int sinceMs) =>
-      (select(transactions)
-            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(transactions)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<TransactionTag>> getTransactionTagsSince(int sinceMs) =>
-      (select(transactionTags)
-            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(transactionTags)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<Budget>> getBudgetsSince(int sinceMs) =>
-      (select(budgets)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(budgets)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<ScheduledTxn>> getScheduledTxnsSince(int sinceMs) =>
-      (select(scheduledTxns)
-            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(scheduledTxns)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   Future<List<Lending>> getLendingsSince(int sinceMs) =>
-      (select(lendings)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+      (select(lendings)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
-  Future<List<LendingRepayment>> getLendingRepaymentsSince(int sinceMs) =>
-      (select(lendingRepayments)
-            ..where((t) => t.updatedAt.isBiggerThanValue(sinceMs)))
-          .get();
+  Future<List<LendingRepayment>> getLendingRepaymentsSince(int sinceMs) => (select(
+    lendingRepayments,
+  )..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
 
   /// Applies winning remote entities locally in a single transaction without marking pending sync.
   Future<void> applySyncedBatch({

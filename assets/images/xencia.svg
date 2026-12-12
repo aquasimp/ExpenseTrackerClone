@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <defs>
+    <linearGradient id="fold" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#C8BBFF"/><stop offset=".45" stop-color="#9184FF"/><stop offset=".63" stop-color="#5645CB"/><stop offset="1" stop-color="#A5A0FF"/>
+    </linearGradient>
+    <linearGradient id="rise" x1="0" y1="1" x2=".85" y2="0">
+      <stop stop-color="#15BCA5"/><stop offset=".56" stop-color="#61F3C8"/><stop offset="1" stop-color="#C3FFDA"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="24" fill="#10161F"/>
+  <g>
+    <path fill="url(#fold)" d="M19 22h13q6 0 10 5l38 50q1 2-2 2H65q-6 0-10-5L18 25q-2-3 1-3Z"/>
+    <path fill="url(#rise)" d="M17 76 54 32l-7-6q-3-2 1-3l31-4q4-.5 3 4l-4 30q-.5 4-3 2l-8-7-22 26q-4 5-11 5H18q-3 0-1-3Z"/>
+  </g>
+</svg>

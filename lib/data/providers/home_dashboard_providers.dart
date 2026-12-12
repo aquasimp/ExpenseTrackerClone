@@ -4,32 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
 
-enum HomeSectionId {
-  cashFlow,
-  makeItYours,
-  categoryDonut,
-  recentTxns,
-  scheduled,
-  discover,
-}
+enum HomeSectionId { cashFlow, makeItYours, categoryDonut, recentTxns, scheduled, discover }
 
 class HomeSectionConfig {
-  const HomeSectionConfig({
-    required this.id,
-    required this.visible,
-  });
+  const HomeSectionConfig({required this.id, required this.visible});
 
   final HomeSectionId id;
   final bool visible;
 
   String get title => switch (id) {
-        HomeSectionId.cashFlow => 'Cash Flow Summary',
-        HomeSectionId.makeItYours => 'Make It Yours Checklist',
-        HomeSectionId.categoryDonut => 'Spending Donut',
-        HomeSectionId.recentTxns => 'Recent Transactions',
-        HomeSectionId.scheduled => 'Scheduled Transactions',
-        HomeSectionId.discover => 'Discover Tips',
-      };
+    HomeSectionId.cashFlow => 'Cash Flow Summary',
+    HomeSectionId.makeItYours => 'Make It Yours Checklist',
+    HomeSectionId.categoryDonut => 'Spending Donut',
+    HomeSectionId.recentTxns => 'Recent Transactions',
+    HomeSectionId.scheduled => 'Scheduled Transactions',
+    HomeSectionId.discover => 'Discover Tips',
+  };
 
   Map<String, dynamic> toJson() => {'id': id.name, 'visible': visible};
 }
@@ -92,15 +82,16 @@ enum CashFlowRange { thisWeek, thisMonth, thisYear }
 
 extension CashFlowRangeLabel on CashFlowRange {
   String get label => switch (this) {
-        CashFlowRange.thisWeek => 'This Week',
-        CashFlowRange.thisMonth => 'This Month',
-        CashFlowRange.thisYear => 'This Year',
-      };
+    CashFlowRange.thisWeek => 'This Week',
+    CashFlowRange.thisMonth => 'This Month',
+    CashFlowRange.thisYear => 'This Year',
+  };
 }
 
 ({DateTime start, DateTime end}) resolveCashFlowRange(
   CashFlowRange range, {
   int firstDayOfWeek = 1,
+  int firstDayOfMonth = 1,
   DateTime? nowOverride,
 }) {
   final now = nowOverride ?? DateTime.now();
@@ -108,18 +99,17 @@ extension CashFlowRangeLabel on CashFlowRange {
     case CashFlowRange.thisWeek:
       final today = DateTime(now.year, now.month, now.day);
       final delta = (today.weekday - firstDayOfWeek + 7) % 7;
-      final start = today.subtract(Duration(days: delta));
-      return (start: start, end: start.add(const Duration(days: 7)));
+      final start = DateTime(today.year, today.month, today.day - delta);
+      return (start: start, end: DateTime(start.year, start.month, start.day + 7));
     case CashFlowRange.thisMonth:
+      final day = firstDayOfMonth.clamp(1, 28);
+      final month = now.day < day ? now.month - 1 : now.month;
       return (
-        start: DateTime(now.year, now.month, 1),
-        end: DateTime(now.year, now.month + 1, 1),
+        start: DateTime(now.year, month, day),
+        end: DateTime(now.year, month + 1, day),
       );
     case CashFlowRange.thisYear:
-      return (
-        start: DateTime(now.year, 1, 1),
-        end: DateTime(now.year + 1, 1, 1),
-      );
+      return (start: DateTime(now.year, 1, 1), end: DateTime(now.year + 1, 1, 1));
   }
 }
 
@@ -144,16 +134,15 @@ List<MakeItYoursItem> evaluateMakeItYoursChecklist({
   required List<Transaction> txns,
   required String profileName,
 }) {
-  final catDone =
-      settings['categories_customized'] == 'true' || categories.length > 12;
-  final accDone =
-      settings['accounts_customized'] == 'true' || accounts.length > 1;
-  final alertsDone = settings['alerts_configured'] == 'true' ||
+  final catDone = settings['categories_customized'] == 'true' || categories.length > 12;
+  final accDone = settings['accounts_customized'] == 'true' || accounts.length > 1;
+  final alertsDone =
+      settings['alerts_configured'] == 'true' ||
       settings['notify_daily_reminder'] == 'true' ||
       settings['notify_weekly_digest'] == 'true';
   final firstTxnDone = txns.isNotEmpty;
-  final profileDone = profileName != 'Guest User' ||
-      (settings['firebase_uid'] ?? '').isNotEmpty;
+  final profileDone =
+      profileName != 'Guest User' || (settings['firebase_uid'] ?? '').isNotEmpty;
 
   return [
     MakeItYoursItem(

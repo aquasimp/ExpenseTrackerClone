@@ -34,11 +34,8 @@ class AboutScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Version 1.0.1',
-                  style: AppTheme.bodyStyle(
-                    size: 14,
-                    color: AppColors.textSecondary,
-                  ),
+                  'Version 1.1.0',
+                  style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 18),
                 Container(

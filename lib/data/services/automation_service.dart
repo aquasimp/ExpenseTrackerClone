@@ -133,13 +133,7 @@ abstract final class AutomationService {
         final totalMonths = current.year * 12 + (current.month - 1) + step;
         final nextYear = totalMonths ~/ 12;
         final nextMonth = (totalMonths % 12) + 1;
-        return _safeDate(
-          nextYear,
-          nextMonth,
-          current.day,
-          current.hour,
-          current.minute,
-        );
+        return _safeDate(nextYear, nextMonth, current.day, current.hour, current.minute);
     }
   }
 
@@ -162,29 +156,16 @@ abstract final class AutomationService {
       if (!rule.isActive || rule.nextRunMs > nowMs) continue;
 
       var cursor = DateTime.fromMillisecondsSinceEpoch(rule.nextRunMs);
-      var guard = 0;
-      while (cursor.millisecondsSinceEpoch <= nowMs && guard < 12) {
-        await db.upsertTransaction(
-          type: rule.type,
-          amountPaise: rule.amountPaise,
-          dateTimeMs: cursor.millisecondsSinceEpoch,
-          accountId: rule.accountId,
-          toAccountId: rule.toAccountId,
-          categoryId: rule.categoryId,
-          note: rule.note ?? rule.title,
-          scheduledTxnId: rule.id,
-        );
-        created++;
-        cursor = computeNextRun(cursor, rule.frequency, rule.intervalCount);
-        guard++;
-      }
-
-      // If still behind by >12 intervals, jump cursor forward past now.
-      while (cursor.millisecondsSinceEpoch <= nowMs) {
+      // Limit each batch without discarding older missed occurrences.
+      final dates = <int>[];
+      while (cursor.millisecondsSinceEpoch <= nowMs && dates.length < 12) {
+        dates.add(cursor.millisecondsSinceEpoch);
         cursor = computeNextRun(cursor, rule.frequency, rule.intervalCount);
       }
-
-      await db.advanceScheduledTxnNextRun(rule.id, cursor.millisecondsSinceEpoch);
+      if (!await db.postScheduledEntries(rule, dates, cursor.millisecondsSinceEpoch)) {
+        continue;
+      }
+      created += dates.length;
 
       if (notifyEnabled && rule.reminderEnabled) {
         await NotificationService.instance.show(
@@ -202,22 +183,8 @@ abstract final class AutomationService {
   }
 
   /// Manually executes a single scheduled rule right now and advances its next run date.
-  static Future<void> runScheduledTxnNow(
-    AppDatabase db,
-    ScheduledTxn rule,
-  ) async {
+  static Future<bool> runScheduledTxnNow(AppDatabase db, ScheduledTxn rule) async {
     final now = DateTime.now();
-    await db.upsertTransaction(
-      type: rule.type,
-      amountPaise: rule.amountPaise,
-      dateTimeMs: now.millisecondsSinceEpoch,
-      accountId: rule.accountId,
-      toAccountId: rule.toAccountId,
-      categoryId: rule.categoryId,
-      note: rule.note ?? rule.title,
-      scheduledTxnId: rule.id,
-    );
-
     final base = DateTime.fromMillisecondsSinceEpoch(rule.nextRunMs);
     var nextRun = computeNextRun(
       base.isAfter(now) ? base : now,
@@ -227,10 +194,15 @@ abstract final class AutomationService {
     while (!nextRun.isAfter(now)) {
       nextRun = computeNextRun(nextRun, rule.frequency, rule.intervalCount);
     }
-    await db.advanceScheduledTxnNextRun(rule.id, nextRun.millisecondsSinceEpoch);
+    if (!await db.postScheduledEntries(rule, [
+      now.millisecondsSinceEpoch,
+    ], nextRun.millisecondsSinceEpoch)) {
+      return false;
+    }
     if (rule.type == 'expense') {
       await evaluateBudgetsForMonth(db, now);
     }
+    return true;
   }
 
   /// Evaluates all active budgets for [referenceDate]'s month and alerts at 80% / 100%.
@@ -246,10 +218,16 @@ abstract final class AutomationService {
     final allBudgets = await db.getActiveBudgets();
     if (allBudgets.isEmpty) return;
 
-    final startMs =
-        DateTime(referenceDate.year, referenceDate.month, 1).millisecondsSinceEpoch;
-    final endMs = DateTime(referenceDate.year, referenceDate.month + 1, 1)
-        .millisecondsSinceEpoch;
+    final startMs = DateTime(
+      referenceDate.year,
+      referenceDate.month,
+      1,
+    ).millisecondsSinceEpoch;
+    final endMs = DateTime(
+      referenceDate.year,
+      referenceDate.month + 1,
+      1,
+    ).millisecondsSinceEpoch;
 
     final txns = await db.getActiveTransactions();
     final cats = await db.getActiveCategories();
@@ -276,8 +254,7 @@ abstract final class AutomationService {
           : (spentByCategory[b.categoryId!] ?? 0);
       final pct = (spent * 100) / b.limitPaise;
 
-      final prevTier =
-          (b.lastNotifiedMonth == monthKey) ? b.lastNotifiedTier : 0;
+      final prevTier = (b.lastNotifiedMonth == monthKey) ? b.lastNotifiedTier : 0;
 
       var newTier = prevTier;
       if (pct >= 100 && b.alertAt100 && prevTier < 100) {
@@ -287,11 +264,7 @@ abstract final class AutomationService {
       }
 
       if (newTier > prevTier) {
-        await db.updateBudgetNotified(
-          id: b.id,
-          tier: newTier,
-          monthKey: monthKey,
-        );
+        await db.updateBudgetNotified(id: b.id, tier: newTier, monthKey: monthKey);
         if (notifyEnabled) {
           final label = b.categoryId == null
               ? 'Monthly budget'
@@ -321,10 +294,10 @@ abstract final class AutomationService {
     final symbol = (await db.getSetting('currency_symbol')) ?? '₹';
     final accounts = await db.getActiveAccounts();
     final cards = accounts
-        .where((a) =>
-            a.type == 'credit_card' &&
-            a.billReminderEnabled &&
-            a.paymentDueDay != null)
+        .where(
+          (a) =>
+              a.type == 'credit_card' && a.billReminderEnabled && a.paymentDueDay != null,
+        )
         .toList(growable: false);
     if (cards.isEmpty) return;
 
@@ -338,8 +311,7 @@ abstract final class AutomationService {
       } else if (t.type == 'transfer') {
         deltas[t.accountId] = (deltas[t.accountId] ?? 0) - t.amountPaise;
         if (t.toAccountId != null) {
-          deltas[t.toAccountId!] =
-              (deltas[t.toAccountId!] ?? 0) + t.amountPaise;
+          deltas[t.toAccountId!] = (deltas[t.toAccountId!] ?? 0) + t.amountPaise;
         }
       }
     }
@@ -367,8 +339,7 @@ abstract final class AutomationService {
         channelId: NotificationChannels.creditCardId,
         channelName: 'Credit Card Bills',
         title: '${card.name} bill $whenText',
-        body:
-            'Outstanding amount: ${MoneyFormatter.format(outstanding, symbol: symbol)}.',
+        body: 'Outstanding amount: ${MoneyFormatter.format(outstanding, symbol: symbol)}.',
       );
     }
   }
@@ -415,8 +386,7 @@ abstract final class AutomationService {
       final remaining = (l.amountPaise - l.paidPaise).clamp(0, 1 << 60);
       if (remaining <= 0) continue;
 
-      final sentKey =
-          'lend_notified_${l.id}_${DateFormatter.formatIsoDate(today)}';
+      final sentKey = 'lend_notified_${l.id}_${DateFormatter.formatIsoDate(today)}';
       if ((await db.getSetting(sentKey)) == '1') continue;
 
       await db.setSetting(sentKey, '1');
@@ -426,15 +396,14 @@ abstract final class AutomationService {
       final dueTxt = diffDays < 0
           ? 'overdue by ${diffDays.abs()}d'
           : diffDays == 0
-              ? 'due today'
-              : 'due tomorrow';
+          ? 'due today'
+          : 'due tomorrow';
       await NotificationService.instance.show(
         id: l.id.hashCode & 0x7FFFFFFF,
         channelId: NotificationChannels.lendingId,
         channelName: 'Lending & Borrowing',
         title: '$action ($dueTxt)',
-        body:
-            'Remaining: ${MoneyFormatter.format(remaining, symbol: symbol)}.',
+        body: 'Remaining: ${MoneyFormatter.format(remaining, symbol: symbol)}.',
       );
     }
   }
@@ -448,8 +417,7 @@ abstract final class AutomationService {
     final now = nowOverride ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final symbol = (await db.getSetting('currency_symbol')) ?? '₹';
-    final monthKey =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
 
     final budgets = await db.getActiveBudgets();
     final txns = await db.getActiveTransactions();
@@ -472,8 +440,7 @@ abstract final class AutomationService {
         if (t.dateTimeMs >= monthStartMs && t.dateTimeMs < monthEndMs) {
           overallSpent += t.amountPaise;
           if (t.categoryId != null) {
-            spentByCat[t.categoryId!] =
-                (spentByCat[t.categoryId!] ?? 0) + t.amountPaise;
+            spentByCat[t.categoryId!] = (spentByCat[t.categoryId!] ?? 0) + t.amountPaise;
           }
         }
       } else if (t.type == 'income') {
@@ -489,8 +456,7 @@ abstract final class AutomationService {
     for (final b in budgets) {
       if (b.monthKey != 'recurring' && b.monthKey != monthKey) continue;
       if (b.limitPaise <= 0) continue;
-      final spent =
-          b.categoryId == null ? overallSpent : (spentByCat[b.categoryId!] ?? 0);
+      final spent = b.categoryId == null ? overallSpent : (spentByCat[b.categoryId!] ?? 0);
       final pct = (spent * 100) / b.limitPaise;
       if (pct >= 80) {
         final label = b.categoryId == null
@@ -535,8 +501,7 @@ abstract final class AutomationService {
                 'Outstanding: ${MoneyFormatter.format(outstanding, symbol: symbol)} · Due ${DateFormatter.formatDate(dueDate)}',
             badge: daysUntil <= 3 ? 'Due Soon' : 'Upcoming Bill',
             route: '/account/${card.id}',
-            severity:
-                daysUntil <= 1 ? AlertSeverity.urgent : AlertSeverity.warning,
+            severity: daysUntil <= 1 ? AlertSeverity.urgent : AlertSeverity.warning,
           ),
         );
       }
@@ -560,14 +525,12 @@ abstract final class AutomationService {
             title: diffDays < 0
                 ? '$action · ${diffDays.abs()}d overdue'
                 : diffDays == 0
-                    ? '$action · due today'
-                    : '$action · due in ${diffDays}d',
-            subtitle:
-                'Remaining: ${MoneyFormatter.format(remaining, symbol: symbol)}',
+                ? '$action · due today'
+                : '$action · due in ${diffDays}d',
+            subtitle: 'Remaining: ${MoneyFormatter.format(remaining, symbol: symbol)}',
             badge: diffDays < 0 ? 'Overdue' : 'Lending Due',
             route: '/lending',
-            severity:
-                diffDays <= 0 ? AlertSeverity.urgent : AlertSeverity.warning,
+            severity: diffDays <= 0 ? AlertSeverity.urgent : AlertSeverity.warning,
           ),
         );
       }

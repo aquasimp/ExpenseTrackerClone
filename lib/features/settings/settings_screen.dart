@@ -191,11 +191,11 @@ class SettingsScreen extends ConsumerWidget {
               const Divider(height: 1),
               _SettingsRow(
                 icon: Icons.calendar_month_outlined,
-                title: 'First Day of Month',
+                title: 'Reporting month starts',
                 trailing: 'Day $firstDom',
                 onTap: () => _pickOption<int>(
                   context,
-                  title: 'First Day of Month',
+                  title: 'Reporting month starts',
                   current: firstDom,
                   options: [
                     for (final d in [1, 5, 10, 15, 20, 25, 28])

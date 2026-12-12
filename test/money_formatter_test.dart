@@ -31,17 +31,14 @@ void main() {
   });
 
   group('MoneyFormatter.parseToPaise', () {
-    test(
-      'parses integer, decimal, and formatted strings without float loss',
-      () {
-        expect(MoneyFormatter.parseToPaise('649'), 64900);
-        expect(MoneyFormatter.parseToPaise('₹1,00,000'), 10000000);
-        expect(MoneyFormatter.parseToPaise('19.99'), 1999);
-        expect(MoneyFormatter.parseToPaise('10.5'), 1050);
-        expect(MoneyFormatter.parseToPaise('0.01'), 1);
-        expect(MoneyFormatter.parseToPaise('12.345'), 1235);
-      },
-    );
+    test('parses integer, decimal, and formatted strings without float loss', () {
+      expect(MoneyFormatter.parseToPaise('649'), 64900);
+      expect(MoneyFormatter.parseToPaise('₹1,00,000'), 10000000);
+      expect(MoneyFormatter.parseToPaise('19.99'), 1999);
+      expect(MoneyFormatter.parseToPaise('10.5'), 1050);
+      expect(MoneyFormatter.parseToPaise('0.01'), 1);
+      expect(MoneyFormatter.parseToPaise('12.345'), 1235);
+    });
 
     test('rejects invalid and disallowed negative inputs', () {
       expect(MoneyFormatter.parseToPaise(''), isNull);
@@ -50,30 +47,29 @@ void main() {
       expect(MoneyFormatter.parseToPaise('-100', allowNegative: true), -10000);
     });
 
-    test(
-      'rejects values that overflow after converting or rounding to paise',
-      () {
-        expect(
-          MoneyFormatter.parseToPaise('92233720368547758.074'),
-          9223372036854775807,
-        );
-        expect(MoneyFormatter.parseToPaise('92233720368547758.075'), isNull);
-        expect(MoneyFormatter.parseToPaise('184467440737095517'), isNull);
-        expect(MoneyFormatter.parseToPaise('.'), isNull);
-        final minimum = MoneyFormatter.parseToPaise(
-          '-92233720368547758.08',
-          allowNegative: true,
-        );
-        expect(minimum, -9223372036854775807 - 1);
-        expect(
-          MoneyFormatter.formatPlainInput(minimum!),
-          '92233720368547758.08',
-        );
-      },
-    );
+    test('rejects values that overflow after converting or rounding to paise', () {
+      expect(MoneyFormatter.parseToPaise('92233720368547758.074'), 9223372036854775807);
+      expect(MoneyFormatter.parseToPaise('92233720368547758.075'), isNull);
+      expect(MoneyFormatter.parseToPaise('184467440737095517'), isNull);
+      expect(MoneyFormatter.parseToPaise('.'), isNull);
+      final minimum = MoneyFormatter.parseToPaise(
+        '-92233720368547758.08',
+        allowNegative: true,
+      );
+      expect(minimum, -9223372036854775807 - 1);
+      expect(MoneyFormatter.formatPlainInput(minimum!), '92233720368547758.08');
+    });
   });
 
   group('MoneyFormatter.evaluateCalculatorToPaise', () {
+    test('rounds once and rejects overflow', () {
+      final calc = MoneyFormatter.evaluateCalculatorToPaise;
+      expect(calc('1.005'), 101);
+      expect(calc('1÷3×3'), 100);
+      expect(calc('1÷(-8)'), -13);
+      expect(calc('92233720368547758.075'), isNull);
+      expect(calc('1÷(2-2)'), isNull);
+    });
     test('evaluates arithmetic expressions accurately', () {
       expect(MoneyFormatter.evaluateCalculatorToPaise('100+250'), 35000);
       expect(MoneyFormatter.evaluateCalculatorToPaise('1000-250.50'), 74950);

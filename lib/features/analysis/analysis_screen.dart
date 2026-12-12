@@ -9,6 +9,7 @@ import 'package:gist_money/core/utils/date_formatter.dart';
 import 'package:gist_money/core/utils/money_formatter.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/providers/home_dashboard_providers.dart';
 import 'package:gist_money/data/providers/release2_providers.dart';
 import 'package:gist_money/features/analysis/analysis_sections.dart';
 import 'package:gist_money/features/home/home_dashboard_sections.dart';
@@ -33,15 +34,21 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   String? _selectedSliceId;
   bool _compareWithPrev = false;
 
-  ({DateTime start, DateTime end, String title}) _currentRange() {
+  ({DateTime start, DateTime end, String title}) _currentRange({
+    int firstDow = 1,
+    int firstDom = 1,
+  }) {
     final now = DateTime.now();
     switch (_mode) {
       case AnalysisPeriodMode.week:
-        final weekday = _anchor.weekday; // 1=Mon..7=Sun
-        final start = DateTime(_anchor.year, _anchor.month, _anchor.day)
-            .subtract(Duration(days: weekday - 1));
-        final end = start.add(const Duration(days: 7));
-        final endInclusive = end.subtract(const Duration(days: 1));
+        final week = resolveCashFlowRange(
+          CashFlowRange.thisWeek,
+          firstDayOfWeek: firstDow,
+          nowOverride: _anchor,
+        );
+        final start = week.start;
+        final end = week.end;
+        final endInclusive = DateTime(end.year, end.month, end.day - 1);
         return (
           start: start,
           end: end,
@@ -49,31 +56,29 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               '${DateFormatter.formatShortDay(start)} - ${DateFormatter.formatDate(endInclusive)}',
         );
       case AnalysisPeriodMode.month:
-        final start = DateTime(_anchor.year, _anchor.month, 1);
-        final end = DateTime(_anchor.year, _anchor.month + 1, 1);
+        final month = resolveCashFlowRange(
+          CashFlowRange.thisMonth,
+          firstDayOfMonth: firstDom,
+          nowOverride: _anchor,
+        );
         return (
-          start: start,
-          end: end,
-          title: DateFormatter.formatMonthYear(start),
+          start: month.start,
+          end: month.end,
+          title: DateFormatter.reportingMonth(month.start),
         );
       case AnalysisPeriodMode.year:
         final start = DateTime(_anchor.year, 1, 1);
         final end = DateTime(_anchor.year + 1, 1, 1);
-        return (
-          start: start,
-          end: end,
-          title: '${_anchor.year}',
-        );
+        return (start: start, end: end, title: '${_anchor.year}');
       case AnalysisPeriodMode.custom:
-        final range = _customRange ??
+        final range =
+            _customRange ??
             DateTimeRange(
               start: DateTime(now.year, now.month, 1),
               end: DateTime(now.year, now.month, now.day),
             );
-        final start =
-            DateTime(range.start.year, range.start.month, range.start.day);
-        final end =
-            DateTime(range.end.year, range.end.month, range.end.day + 1);
+        final start = DateTime(range.start.year, range.start.month, range.start.day);
+        final end = DateTime(range.end.year, range.end.month, range.end.day + 1);
         return (
           start: start,
           end: end,
@@ -90,7 +95,8 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         case AnalysisPeriodMode.week:
           _anchor = _anchor.add(Duration(days: 7 * delta));
         case AnalysisPeriodMode.month:
-          _anchor = DateTime(_anchor.year, _anchor.month + delta, 1);
+          final start = _currentRange(firstDom: ref.read(firstDayOfMonthProvider)).start;
+          _anchor = DateTime(start.year, start.month + delta, start.day);
         case AnalysisPeriodMode.year:
           _anchor = DateTime(_anchor.year + delta, 1, 1);
         case AnalysisPeriodMode.custom:
@@ -98,9 +104,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           final span = r.end.difference(r.start).inDays;
           _customRange = DateTimeRange(
             start: r.start.add(Duration(days: span * delta)),
-            end: r.end
-                .subtract(const Duration(days: 1))
-                .add(Duration(days: span * delta)),
+            end: r.end.subtract(const Duration(days: 1)).add(Duration(days: span * delta)),
           );
       }
     });
@@ -113,7 +117,8 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         context: context,
         firstDate: DateTime(2000),
         lastDate: DateTime(2100),
-        initialDateRange: _customRange ??
+        initialDateRange:
+            _customRange ??
             DateTimeRange(
               start: DateTime(now.year, now.month, 1),
               end: DateTime(now.year, now.month, now.day),
@@ -137,26 +142,27 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     final currencySymbol = ref.watch(currencySymbolProvider);
-    final txns =
-        ref.watch(transactionsStreamProvider).asData?.value ?? const [];
-    final categories =
-        ref.watch(categoriesStreamProvider).asData?.value ?? const [];
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
-    final budgets =
-        ref.watch(budgetsStreamProvider).asData?.value ?? const [];
+    final txns = ref.watch(transactionsStreamProvider).asData?.value ?? const [];
+    final categories = ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final budgets = ref.watch(budgetsStreamProvider).asData?.value ?? const [];
     final tags = ref.watch(tagsStreamProvider).asData?.value ?? const [];
 
     final catMap = {for (final c in categories) c.id: c};
     final accMap = {for (final a in accounts) a.id: a};
     final tagMap = {for (final t in tags) t.id: t};
 
-    final range = _currentRange();
+    final range = _currentRange(
+      firstDow: ref.watch(firstDayOfWeekProvider),
+      firstDom: ref.watch(firstDayOfMonthProvider),
+    );
     final prevRange = _previousRange(range);
     final periodTxns = txns
-        .where((t) =>
-            t.dateTimeMs >= range.start.millisecondsSinceEpoch &&
-            t.dateTimeMs < range.end.millisecondsSinceEpoch)
+        .where(
+          (t) =>
+              t.dateTimeMs >= range.start.millisecondsSinceEpoch &&
+              t.dateTimeMs < range.end.millisecondsSinceEpoch,
+        )
         .toList(growable: false);
 
     final summary = computePeriodSummary(
@@ -207,10 +213,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                     children: [
                       Text(
                         'Analysis',
-                        style: AppTheme.titleStyle(
-                          size: 26,
-                          weight: FontWeight.w700,
-                        ),
+                        style: AppTheme.titleStyle(size: 26, weight: FontWeight.w700),
                       ),
                       InkWell(
                         onTap: () => ExportSheet.show(
@@ -240,18 +243,12 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   const SizedBox(height: 16),
 
                   // Segmented Week | Month | Year | Custom matching SS4
-                  _PeriodModeBar(
-                    selected: _mode,
-                    onSelect: _selectMode,
-                  ),
+                  _PeriodModeBar(selected: _mode, onSelect: _selectMode),
                   const SizedBox(height: 14),
 
                   // Period switcher card matching SS4
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 14,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                     decoration: BoxDecoration(
                       color: AppColors.cardBg,
                       borderRadius: BorderRadius.circular(24),
@@ -272,7 +269,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                               Text(
                                 range.title,
                                 textAlign: TextAlign.center,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTheme.titleStyle(
                                   size: 18,
@@ -320,10 +317,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                     const SizedBox(height: 20),
                     Text(
                       'No transactions',
-                      style: AppTheme.bodyStyle(
-                        size: 17,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTheme.bodyStyle(size: 17, color: AppColors.textPrimary),
                     ),
                   ],
                 ),
@@ -331,7 +325,12 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 118),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                106 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   // SPENDING / INCOME / Net Balance summary card matching reference SS2
@@ -357,10 +356,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   // Categories section matching reference SS2
                   Text(
                     'Categories',
-                    style: AppTheme.titleStyle(
-                      size: 19,
-                      weight: FontWeight.w700,
-                    ),
+                    style: AppTheme.titleStyle(size: 19, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   if (summary.categorySlices.isEmpty)
@@ -373,10 +369,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                       ),
                       child: Text(
                         'No category expenses recorded in this period.',
-                        style: AppTheme.bodyStyle(
-                          size: 14,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
                       ),
                     )
                   else ...[
@@ -392,10 +385,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                         children: [
                           Text(
                             'Spending by category',
-                            style: AppTheme.titleStyle(
-                              size: 16.5,
-                              weight: FontWeight.w600,
-                            ),
+                            style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
                           SpendingDonutChart(
@@ -413,8 +403,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                                 )
                                 .toList(growable: false),
                             selectedSliceId: _selectedSliceId,
-                            onSelectSlice: (s) =>
-                                setState(() => _selectedSliceId = s?.id),
+                            onSelectSlice: (s) => setState(() => _selectedSliceId = s?.id),
                             centerSubtitle: 'Total spent',
                             centerTitle: MoneyFormatter.format(
                               summary.expensePaise,
@@ -438,15 +427,10 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                         children: [
                           Text(
                             'Category breakdown',
-                            style: AppTheme.titleStyle(
-                              size: 16.5,
-                              weight: FontWeight.w600,
-                            ),
+                            style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600),
                           ),
                           const SizedBox(height: 14),
-                          for (var i = 0;
-                              i < summary.categorySlices.length;
-                              i++) ...[
+                          for (var i = 0; i < summary.categorySlices.length; i++) ...[
                             if (i > 0) const SizedBox(height: 14),
                             _CategoryRankRow(
                               slice: summary.categorySlices[i],
@@ -462,10 +446,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   // Financial Trends section (unlocked, zero paywall)
                   Text(
                     'Financial Trends',
-                    style: AppTheme.titleStyle(
-                      size: 19,
-                      weight: FontWeight.w700,
-                    ),
+                    style: AppTheme.titleStyle(size: 19, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   _TotalSpendingChartCard(
@@ -522,10 +503,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                         children: [
                           Text(
                             'Tag-wise spending',
-                            style: AppTheme.titleStyle(
-                              size: 16.5,
-                              weight: FontWeight.w600,
-                            ),
+                            style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600),
                           ),
                           const SizedBox(height: 12),
                           for (var i = 0; i < tagTotals.length; i++) ...[
@@ -580,34 +558,25 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     switch (_mode) {
       case AnalysisPeriodMode.week:
         final prevStart = current.start.subtract(const Duration(days: 7));
-        return (
-          start: prevStart,
-          end: current.start,
-          label: 'previous week',
-        );
+        return (start: prevStart, end: current.start, label: 'previous week');
       case AnalysisPeriodMode.month:
-        final prevStart =
-            DateTime(current.start.year, current.start.month - 1, 1);
+        final prevStart = DateTime(
+          current.start.year,
+          current.start.month - 1,
+          current.start.day,
+        );
         return (
           start: prevStart,
           end: current.start,
-          label: DateFormatter.formatMonthYear(prevStart),
+          label: DateFormatter.reportingMonth(prevStart),
         );
       case AnalysisPeriodMode.year:
         final prevStart = DateTime(current.start.year - 1, 1, 1);
-        return (
-          start: prevStart,
-          end: current.start,
-          label: '${prevStart.year}',
-        );
+        return (start: prevStart, end: current.start, label: '${prevStart.year}');
       case AnalysisPeriodMode.custom:
         final span = current.end.difference(current.start);
         final prevStart = current.start.subtract(span);
-        return (
-          start: prevStart,
-          end: current.start,
-          label: 'previous period',
-        );
+        return (start: prevStart, end: current.start, label: 'previous period');
     }
   }
 
@@ -623,18 +592,13 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         totals[tagId] = (totals[tagId] ?? 0) + t.amountPaise;
       }
     }
-    return totals.entries
-        .map((e) => (tag: tagMap[e.key]!, amountPaise: e.value))
-        .toList()
+    return totals.entries.map((e) => (tag: tagMap[e.key]!, amountPaise: e.value)).toList()
       ..sort((a, b) => b.amountPaise.compareTo(a.amountPaise));
   }
 }
 
 class _PeriodModeBar extends StatelessWidget {
-  const _PeriodModeBar({
-    required this.selected,
-    required this.onSelect,
-  });
+  const _PeriodModeBar({required this.selected, required this.onSelect});
 
   final AnalysisPeriodMode selected;
   final ValueChanged<AnalysisPeriodMode> onSelect;
@@ -664,9 +628,7 @@ class _PeriodModeBar extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color: selected == item.$1
-                        ? AppColors.pillActive
-                        : Colors.transparent,
+                    color: selected == item.$1 ? AppColors.pillActive : Colors.transparent,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   alignment: Alignment.center,
@@ -674,9 +636,7 @@ class _PeriodModeBar extends StatelessWidget {
                     item.$2,
                     style: AppTheme.titleStyle(
                       size: 14,
-                      weight: selected == item.$1
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+                      weight: selected == item.$1 ? FontWeight.w600 : FontWeight.w500,
                       color: selected == item.$1
                           ? AppColors.textPrimary
                           : AppColors.textSecondary,
@@ -692,10 +652,7 @@ class _PeriodModeBar extends StatelessWidget {
 }
 
 class _CategoryRankRow extends StatelessWidget {
-  const _CategoryRankRow({
-    required this.slice,
-    required this.currencySymbol,
-  });
+  const _CategoryRankRow({required this.slice, required this.currencySymbol});
 
   final CategorySliceSummary slice;
   final String currencySymbol;
@@ -725,26 +682,23 @@ class _CategoryRankRow extends StatelessWidget {
                     slice.category.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.titleStyle(
-                      size: 15,
-                      weight: FontWeight.w600,
-                    ),
+                    style: AppTheme.titleStyle(size: 15, weight: FontWeight.w600),
                   ),
                   Text(
                     '${slice.transactionCount} txn${slice.transactionCount == 1 ? '' : 's'} · $pct%',
-                    style: AppTheme.bodyStyle(
-                      size: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                   ),
                 ],
               ),
             ),
-            Text(
-              MoneyFormatter.format(slice.totalPaise, symbol: currencySymbol),
-              style: AppTheme.amountStyle(
-                size: 15,
-                weight: FontWeight.w600,
+            Flexible(
+              flex: 2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  MoneyFormatter.format(slice.totalPaise, symbol: currencySymbol),
+                  style: AppTheme.amountStyle(size: 15, weight: FontWeight.w600),
+                ),
               ),
             ),
           ],
@@ -833,8 +787,8 @@ class _TotalSpendingChartCard extends StatelessWidget {
     final xStep = analytics.bucketCount > 16
         ? 5.0
         : analytics.bucketCount > 8
-            ? 2.0
-            : 1.0;
+        ? 2.0
+        : 1.0;
 
     final prevTotal = analytics.prevCumulativeExpensePaise.isNotEmpty
         ? analytics.prevCumulativeExpensePaise.last
@@ -859,10 +813,7 @@ class _TotalSpendingChartCard extends StatelessWidget {
                   children: [
                     Text(
                       'Total spending',
-                      style: AppTheme.titleStyle(
-                        size: 16.5,
-                        weight: FontWeight.w600,
-                      ),
+                      style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600),
                     ),
                     if (compareWithPrev) ...[
                       const SizedBox(height: 2),
@@ -870,25 +821,29 @@ class _TotalSpendingChartCard extends StatelessWidget {
                         deltaPaise == 0
                             ? 'Same as $compareLabel'
                             : deltaPaise > 0
-                                ? '+${MoneyFormatter.format(deltaPaise, symbol: currencySymbol)} vs $compareLabel'
-                                : '-${MoneyFormatter.format(deltaPaise.abs(), symbol: currencySymbol)} vs $compareLabel',
+                            ? '+${MoneyFormatter.format(deltaPaise, symbol: currencySymbol)} vs $compareLabel'
+                            : '-${MoneyFormatter.format(deltaPaise.abs(), symbol: currencySymbol)} vs $compareLabel',
                         style: AppTheme.bodyStyle(
                           size: 12,
-                          color: deltaPaise > 0
-                              ? AppColors.expense
-                              : AppColors.income,
+                          color: deltaPaise > 0 ? AppColors.expense : AppColors.income,
                         ),
                       ),
                     ],
                   ],
                 ),
               ),
-              Text(
-                MoneyFormatter.format(totalSpentPaise, symbol: currencySymbol),
-                style: AppTheme.amountStyle(
-                  size: 17,
-                  weight: FontWeight.w700,
-                  color: AppColors.income,
+              Flexible(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    MoneyFormatter.format(totalSpentPaise, symbol: currencySymbol),
+                    style: AppTheme.amountStyle(
+                      size: 17,
+                      weight: FontWeight.w700,
+                      color: AppColors.expense,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -907,10 +862,8 @@ class _TotalSpendingChartCard extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     horizontalInterval: yInterval,
-                    getDrawingHorizontalLine: (_) => const FlLine(
-                      color: AppColors.cardBorder,
-                      strokeWidth: 0.9,
-                    ),
+                    getDrawingHorizontalLine: (_) =>
+                        const FlLine(color: AppColors.cardBorder, strokeWidth: 0.9),
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
@@ -961,22 +914,24 @@ class _TotalSpendingChartCard extends StatelessWidget {
                     touchTooltipData: LineTouchTooltipData(
                       getTooltipColor: (_) => AppColors.surfaceElevated,
                       getTooltipItems: (touchedSpots) {
-                        return touchedSpots.map((spot) {
-                          final paise = (spot.y * 100).round();
-                          final idx = spot.x.round().clamp(
+                        return touchedSpots
+                            .map((spot) {
+                              final paise = (spot.y * 100).round();
+                              final idx = spot.x.round().clamp(
                                 0,
                                 analytics.bucketLabels.length - 1,
                               );
-                          final label = analytics.bucketLabels[idx];
-                          return LineTooltipItem(
-                            '$label: ${MoneyFormatter.format(paise, symbol: currencySymbol)}',
-                            AppTheme.bodyStyle(
-                              size: 12,
-                              weight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
-                          );
-                        }).toList(growable: false);
+                              final label = analytics.bucketLabels[idx];
+                              return LineTooltipItem(
+                                '$label: ${MoneyFormatter.format(paise, symbol: currencySymbol)}',
+                                AppTheme.bodyStyle(
+                                  size: 12,
+                                  weight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              );
+                            })
+                            .toList(growable: false);
                       },
                     ),
                   ),
@@ -1033,18 +988,11 @@ class _TotalSpendingChartCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(
-                Icons.auto_graph_rounded,
-                size: 16,
-                color: AppColors.income,
-              ),
+              const Icon(Icons.auto_graph_rounded, size: 16, color: AppColors.income),
               const SizedBox(width: 6),
               Text(
                 'Prediction',
-                style: AppTheme.titleStyle(
-                  size: 13.5,
-                  weight: FontWeight.w600,
-                ),
+                style: AppTheme.titleStyle(size: 13.5, weight: FontWeight.w600),
               ),
             ],
           ),
@@ -1101,8 +1049,8 @@ class _PeriodSpendingBarCard extends StatelessWidget {
     final xLabelMod = analytics.bucketCount > 20
         ? 5
         : analytics.bucketCount > 10
-            ? 2
-            : 1;
+        ? 2
+        : 1;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1119,15 +1067,11 @@ class _PeriodSpendingBarCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: AppTheme.titleStyle(
-                    size: 16.5,
-                    weight: FontWeight.w600,
-                  ),
+                  style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600),
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceElevated,
                   borderRadius: BorderRadius.circular(100),
@@ -1169,10 +1113,8 @@ class _PeriodSpendingBarCard extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     horizontalInterval: yInterval,
-                    getDrawingHorizontalLine: (_) => const FlLine(
-                      color: AppColors.cardBorder,
-                      strokeWidth: 0.9,
-                    ),
+                    getDrawingHorizontalLine: (_) =>
+                        const FlLine(color: AppColors.cardBorder, strokeWidth: 0.9),
                   ),
                   borderData: FlBorderData(show: false),
                   extraLinesData: ExtraLinesData(
@@ -1246,8 +1188,7 @@ class _PeriodSpendingBarCard extends StatelessWidget {
                       getTooltipColor: (_) => AppColors.surfaceElevated,
                       getTooltipItem: (group, _, rod, _) {
                         final idx = group.x;
-                        final label = idx >= 0 &&
-                                idx < analytics.bucketLabels.length
+                        final label = idx >= 0 && idx < analytics.bucketLabels.length
                             ? analytics.bucketLabels[idx]
                             : '';
                         final paise = (rod.toY * 100).round();
@@ -1279,8 +1220,7 @@ class _PeriodSpendingBarCard extends StatelessWidget {
                           if (compareWithPrev)
                             BarChartRodData(
                               toY: analytics.prevDailyExpensePaise[i] / 100.0,
-                              color:
-                                  AppColors.textSubtle.withValues(alpha: 0.65),
+                              color: AppColors.textSubtle.withValues(alpha: 0.65),
                               width: rodWidth,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(4),
@@ -1316,13 +1256,7 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: AppTheme.bodyStyle(
-            size: 11.5,
-            color: AppColors.textSecondary,
-          ),
-        ),
+        Text(label, style: AppTheme.bodyStyle(size: 11.5, color: AppColors.textSecondary)),
       ],
     );
   }
@@ -1359,10 +1293,7 @@ class _CompareToggleCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AppTheme.bodyStyle(
-                size: 14.5,
-                weight: FontWeight.w500,
-              ),
+              style: AppTheme.bodyStyle(size: 14.5, weight: FontWeight.w500),
             ),
           ),
           Switch.adaptive(value: value, onChanged: onChanged),

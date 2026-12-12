@@ -47,37 +47,36 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   @override
   Widget build(BuildContext context) {
     final currencySymbol = ref.watch(currencySymbolProvider);
-    final txns =
-        ref.watch(transactionsStreamProvider).asData?.value ?? const [];
-    final categories =
-        ref.watch(categoriesStreamProvider).asData?.value ?? const [];
-    final accounts =
-        ref.watch(accountsStreamProvider).asData?.value ?? const [];
+    final txns = ref.watch(transactionsStreamProvider).asData?.value ?? const [];
+    final categories = ref.watch(categoriesStreamProvider).asData?.value ?? const [];
+    final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
 
     final catMap = {for (final c in categories) c.id: c};
     final accMap = {for (final a in accounts) a.id: a};
 
-    final filtered = txns.where((t) {
-      if (_typeFilter != 'all' && t.type != _typeFilter) return false;
-      if (_accountFilter != null &&
-          t.accountId != _accountFilter &&
-          t.toAccountId != _accountFilter) {
-        return false;
-      }
-      if (_categoryFilter != null && t.categoryId != _categoryFilter) {
-        return false;
-      }
-      if (_search.isNotEmpty) {
-        final q = _search.toLowerCase();
-        final note = (t.note ?? '').toLowerCase();
-        final catName = (catMap[t.categoryId]?.name ?? '').toLowerCase();
-        final accName = (accMap[t.accountId]?.name ?? '').toLowerCase();
-        if (!note.contains(q) && !catName.contains(q) && !accName.contains(q)) {
-          return false;
-        }
-      }
-      return true;
-    }).toList(growable: false);
+    final filtered = txns
+        .where((t) {
+          if (_typeFilter != 'all' && t.type != _typeFilter) return false;
+          if (_accountFilter != null &&
+              t.accountId != _accountFilter &&
+              t.toAccountId != _accountFilter) {
+            return false;
+          }
+          if (_categoryFilter != null && t.categoryId != _categoryFilter) {
+            return false;
+          }
+          if (_search.isNotEmpty) {
+            final q = _search.toLowerCase();
+            final note = (t.note ?? '').toLowerCase();
+            final catName = (catMap[t.categoryId]?.name ?? '').toLowerCase();
+            final accName = (accMap[t.accountId]?.name ?? '').toLowerCase();
+            if (!note.contains(q) && !catName.contains(q) && !accName.contains(q)) {
+              return false;
+            }
+          }
+          return true;
+        })
+        .toList(growable: false);
 
     final grouped = _groupByDay(filtered);
 
@@ -95,11 +94,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             onPressed: filtered.isEmpty
                 ? null
                 : () => ExportSheet.show(
-                      context: context,
-                      ref: ref,
-                      title: 'Transactions',
-                      txns: filtered,
-                    ),
+                    context: context,
+                    ref: ref,
+                    title: 'Transactions',
+                    txns: filtered,
+                  ),
             icon: const Icon(Icons.file_download_outlined),
             tooltip: 'Export data',
           ),
@@ -214,10 +213,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ? Center(
                     child: Text(
                       'No matching transactions',
-                      style: AppTheme.bodyStyle(
-                        size: 15,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTheme.bodyStyle(size: 15, color: AppColors.textSecondary),
                     ),
                   )
                 : ListView.builder(
@@ -230,8 +226,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                         children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+
                               children: [
                                 Text(
                                   DateFormatter.formatRelativeDay(dayGroup.day),
@@ -252,8 +252,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                     color: dayGroup.netPaise < 0
                                         ? AppColors.expense
                                         : dayGroup.netPaise > 0
-                                            ? AppColors.income
-                                            : AppColors.textSecondary,
+                                        ? AppColors.income
+                                        : AppColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -270,8 +270,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                   : null,
                               currencySymbol: currencySymbol,
                               showTimeInsteadOfDate: true,
-                              onTap: () =>
-                                  context.push('/edit-transaction/${t.id}'),
+                              onTap: () => context.push('/edit-transaction/${t.id}'),
                             ),
                             const SizedBox(height: 8),
                           ],
@@ -292,14 +291,16 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final day = DateTime(dt.year, dt.month, dt.day);
       map.putIfAbsent(day, () => []).add(t);
     }
-    return map.entries.map((e) {
-      var net = 0;
-      for (final t in e.value) {
-        if (t.type == 'expense') net -= t.amountPaise;
-        if (t.type == 'income') net += t.amountPaise;
-      }
-      return _DayGroup(day: e.key, items: e.value, netPaise: net);
-    }).toList(growable: false);
+    return map.entries
+        .map((e) {
+          var net = 0;
+          for (final t in e.value) {
+            if (t.type == 'expense') net -= t.amountPaise;
+            if (t.type == 'income') net += t.amountPaise;
+          }
+          return _DayGroup(day: e.key, items: e.value, netPaise: net);
+        })
+        .toList(growable: false);
   }
 
   Future<void> _pickAccountFilter(List<Account> accounts) async {
@@ -360,11 +361,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 }
 
 class _DayGroup {
-  const _DayGroup({
-    required this.day,
-    required this.items,
-    required this.netPaise,
-  });
+  const _DayGroup({required this.day, required this.items, required this.netPaise});
 
   final DateTime day;
   final List<Transaction> items;

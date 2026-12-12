@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gist_money/core/theme/app_colors.dart';
 import 'package:gist_money/core/theme/app_theme.dart';
 
-/// Bottom navigation bar matching SS1, SS2, SS3, SS4, SS6 with the
-/// overlapping centered white circular "+" FAB.
+/// Persistent navigation with a raised transaction action.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -41,9 +40,7 @@ class AppBottomNav extends StatelessWidget {
               decoration: const BoxDecoration(
                 color: AppColors.cardBg,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                border: Border(
-                  top: BorderSide(color: AppColors.navBorder, width: 1),
-                ),
+                border: Border(top: BorderSide(color: AppColors.navBorder, width: 1)),
               ),
               padding: EdgeInsets.only(bottom: bottomInset),
               child: Row(
@@ -79,29 +76,32 @@ class AppBottomNav extends StatelessWidget {
           ),
           Positioned(
             top: 0,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTapAdd,
-                customBorder: const CircleBorder(),
-                child: Ink(
-                  width: _fabSize,
-                  height: _fabSize,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryButtonBg,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
+            child: Tooltip(
+              message: 'Add transaction',
+              child: Material(
+                color: AppColors.navActive,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                elevation: 5,
+                child: InkWell(
+                  onTap: onTapAdd,
+                  customBorder: const CircleBorder(),
+                  child: Ink(
+                    width: _fabSize,
+                    height: _fabSize,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFC3FFDA), AppColors.navActive, Color(0xFF3CDECB)],
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.add_rounded,
-                    color: AppColors.primaryButtonFg,
-                    size: 28,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      color: AppColors.primaryButtonFg,
+                      size: 28,
+                    ),
                   ),
                 ),
               ),
@@ -130,25 +130,50 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = selected ? AppColors.navActive : AppColors.navInactive;
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.bodyStyle(
-                size: 11.5,
-                weight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: color,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.1 : 1,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  width: selected ? 46 : 32,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: selected ? .12 : 0),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(icon, color: color, size: 22),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodyStyle(
+                    size: 11.5,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

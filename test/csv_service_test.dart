@@ -43,6 +43,22 @@ Date,Time,Type,Amount,Category,Account,Note,Tags
       expect(secondPass.duplicateCount, 3);
     });
 
+    test('rejects bad dates, times and transfers but keeps distinct destinations', () {
+      final result = CsvService.parseCsvSync(
+        csvText: '''
+Date,Time,Type,Amount,Account,ToAccount
+2026-02-30,12:00,Expense,20,Cash,
+2026-03-01,wrong,Expense,20,Cash,
+2026-03-01,12:00,Transfer,20,Cash,
+2026-03-01,12:00,Transfer,20,Cash,cash
+2026-03-01,12:00,Transfer,20,Cash,Bank
+2026-03-01,12:00,Transfer,20,Cash,Wallet
+''',
+      );
+      expect(result.errors, hasLength(4));
+      expect(result.validRows.map((r) => r.toAccountName), ['Bank', 'Wallet']);
+    });
+
     test('reports invalid rows without aborting valid rows', () {
       const csvInput = '''
 Date,Time,Type,Amount,Category,Account,Note,Tags

@@ -19,17 +19,20 @@ class MoreScreen extends ConsumerWidget {
     final isSignedIn = firebaseUid != null && firebaseUid.isNotEmpty;
     final lastSyncedRaw = settings['last_synced_at'];
     final pendingChanges = settings['pending_changes'] == 'true';
-    final lastSyncedMs =
-        lastSyncedRaw != null ? int.tryParse(lastSyncedRaw) : null;
+    final lastSyncedMs = lastSyncedRaw != null ? int.tryParse(lastSyncedRaw) : null;
 
-    final isSyncedUpToDate =
-        isSignedIn && lastSyncedMs != null && !pendingChanges;
+    final isSyncedUpToDate = isSignedIn && lastSyncedMs != null && !pendingChanges;
     final topPad = MediaQuery.viewPaddingOf(context).top;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 118),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          topPad + 16,
+          16,
+          106 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -79,11 +82,7 @@ class MoreScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   InkWell(
-                                    onTap: () => _renameProfile(
-                                      context,
-                                      ref,
-                                      profileName,
-                                    ),
+                                    onTap: () => _renameProfile(context, ref, profileName),
                                     customBorder: const CircleBorder(),
                                     child: Container(
                                       width: 28,
@@ -107,16 +106,12 @@ class MoreScreen extends ConsumerWidget {
                                     ? () => context.push('/settings')
                                     : () => _handleSignInTap(context, ref),
                                 child: Text(
-                                  isSignedIn
-                                      ? (userEmail ?? 'Signed in')
-                                      : 'Sign in',
+                                  isSignedIn ? (userEmail ?? 'Signed in') : 'Sign in',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTheme.bodyStyle(
                                     size: 14.5,
-                                    weight: isSignedIn
-                                        ? FontWeight.w400
-                                        : FontWeight.w500,
+                                    weight: isSignedIn ? FontWeight.w400 : FontWeight.w500,
                                     color: isSignedIn
                                         ? AppColors.textSecondary
                                         : AppColors.textPrimary,
@@ -158,9 +153,7 @@ class MoreScreen extends ConsumerWidget {
                               const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                                child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             else
                               Icon(
@@ -178,10 +171,10 @@ class MoreScreen extends ConsumerWidget {
                                 isSyncing
                                     ? 'Backing up your data...'
                                     : isSyncedUpToDate
-                                        ? 'All changes backed up · last synced ${DateFormatter.formatLastSynced(lastSyncedMs)}'
-                                        : isSignedIn
-                                            ? 'Pending changes waiting to sync.'
-                                            : "Your data hasn't been backed up in a while.",
+                                    ? 'All changes backed up · last synced ${DateFormatter.formatLastSynced(lastSyncedMs)}'
+                                    : isSignedIn
+                                    ? 'Pending changes waiting to sync.'
+                                    : "Your data hasn't been backed up in a while.",
                                 style: AppTheme.bodyStyle(
                                   size: 13.5,
                                   color: AppColors.textSecondary,
@@ -192,11 +185,8 @@ class MoreScreen extends ConsumerWidget {
                             if (!isSyncing && !isSyncedUpToDate) ...[
                               const SizedBox(width: 10),
                               InkWell(
-                                onTap: () => _handleBackupTap(
-                                  context,
-                                  ref,
-                                  isSignedIn: isSignedIn,
-                                ),
+                                onTap: () =>
+                                    _handleBackupTap(context, ref, isSignedIn: isSignedIn),
                                 borderRadius: BorderRadius.circular(10),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -291,10 +281,7 @@ class MoreScreen extends ConsumerWidget {
             ),
 
             const SizedBox(height: 22),
-            Text(
-              'Views',
-              style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600),
-            ),
+            Text('Views', style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w600)),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -369,11 +356,7 @@ class MoreScreen extends ConsumerWidget {
   Widget _rowDivider() =>
       const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.cardBorder);
 
-  Future<void> _renameProfile(
-    BuildContext context,
-    WidgetRef ref,
-    String current,
-  ) async {
+  Future<void> _renameProfile(BuildContext context, WidgetRef ref, String current) async {
     final updated = await showDialog<String>(
       context: context,
       builder: (_) => _RenameProfileDialog(initialName: current),
@@ -386,9 +369,7 @@ class MoreScreen extends ConsumerWidget {
   Future<void> _handleSignInTap(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await CloudSyncService.instance.signInWithGoogle(
-        ref.read(appDatabaseProvider),
-      );
+      await CloudSyncService.instance.signInWithGoogle(ref.read(appDatabaseProvider));
       messenger.showSnackBar(
         const SnackBar(content: Text('Signed in and synced with cloud!')),
       );
@@ -402,10 +383,7 @@ class MoreScreen extends ConsumerWidget {
           title: const Text('Firebase Setup Needed'),
           content: Text(e.toString()),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
           ],
         ),
       );
@@ -430,9 +408,7 @@ class MoreScreen extends ConsumerWidget {
         const SnackBar(content: Text('All changes backed up cleanly.')),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Backup failed: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Backup failed: $e')));
     }
   }
 }
@@ -454,9 +430,7 @@ class _FeaturePillTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.cardBg,
-      shape: const StadiumBorder(
-        side: BorderSide(color: AppColors.cardBorder),
-      ),
+      shape: const StadiumBorder(side: BorderSide(color: AppColors.cardBorder)),
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
@@ -490,11 +464,7 @@ class _FeaturePillTile extends StatelessWidget {
 }
 
 class _ViewSquareTile extends StatelessWidget {
-  const _ViewSquareTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _ViewSquareTile({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
@@ -533,11 +503,7 @@ class _ViewSquareTile extends StatelessWidget {
 }
 
 class _MoreOptionRow extends StatelessWidget {
-  const _MoreOptionRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _MoreOptionRow({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
@@ -607,10 +573,7 @@ class _RenameProfileDialogState extends State<_RenameProfileDialog> {
         decoration: const InputDecoration(hintText: 'Enter your name'),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primaryButtonBg,

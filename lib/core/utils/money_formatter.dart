@@ -101,19 +101,44 @@ abstract final class MoneyFormatter {
         .replaceAll('−', '-')
         .replaceAll(',', '')
         .replaceAll(' ', '');
-    if (cleaned.isEmpty) return null;
+    if (cleaned.isEmpty || cleaned.length > 256) return null;
 
     try {
       final parser = _CalcParser(cleaned);
       final value = parser.parseExpression();
       if (!parser.isAtEnd) return null;
-      if (value.isNaN || value.isInfinite) return null;
-      // Scale rational result to paise accurately.
-      final paise = (value * 100).round();
-      return paise;
+      return value.roundToPaise();
     } catch (_) {
       return null;
     }
+  }
+}
+
+// Keep fractional paise until the entire expression has been evaluated.
+class _Fraction {
+  final BigInt n;
+  final BigInt d;
+  _Fraction(this.n, this.d);
+
+  factory _Fraction.decimal(String value) {
+    final parts = value.split('.');
+    return _Fraction(
+      BigInt.parse(parts.join()),
+      BigInt.from(10).pow(parts.length == 2 ? parts.last.length : 0),
+    );
+  }
+  _Fraction operator -() => _Fraction(-n, d);
+  _Fraction operator +(_Fraction b) => _Fraction(n * b.d + b.n * d, d * b.d);
+  _Fraction operator -(_Fraction b) => this + (-b);
+  _Fraction operator *(_Fraction b) => _Fraction(n * b.n, d * b.d);
+  _Fraction operator /(_Fraction b) {
+    if (b.n == BigInt.zero) throw const FormatException('Division by zero');
+    return _Fraction(n * b.d, d * b.n);
+  }
+
+  int? roundToPaise() {
+    final amount = (n.abs() * BigInt.from(100) + d.abs() ~/ BigInt.two) ~/ d.abs();
+    return int.tryParse((n.isNegative == d.isNegative ? amount : -amount).toString());
   }
 }
 
@@ -125,7 +150,7 @@ class _CalcParser {
 
   bool get isAtEnd => pos >= input.length;
 
-  double parseExpression() {
+  _Fraction parseExpression() {
     var result = parseTerm();
     while (!isAtEnd) {
       final ch = input[pos];
@@ -140,7 +165,7 @@ class _CalcParser {
     return result;
   }
 
-  double parseTerm() {
+  _Fraction parseTerm() {
     var result = parseFactor();
     while (!isAtEnd) {
       final ch = input[pos];
@@ -148,7 +173,6 @@ class _CalcParser {
         pos++;
         final rhs = parseFactor();
         if (ch == '/') {
-          if (rhs == 0) throw const FormatException('Division by zero');
           result = result / rhs;
         } else {
           result = result * rhs;
@@ -160,7 +184,7 @@ class _CalcParser {
     return result;
   }
 
-  double parseFactor() {
+  _Fraction parseFactor() {
     if (isAtEnd) throw const FormatException('Unexpected end');
     final ch = input[pos];
     if (ch == '+') {
@@ -195,6 +219,6 @@ class _CalcParser {
       }
     }
     if (pos == start) throw const FormatException('Expected number');
-    return double.parse(input.substring(start, pos));
+    return _Fraction.decimal(input.substring(start, pos));
   }
 }

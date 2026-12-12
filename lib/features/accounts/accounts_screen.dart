@@ -35,50 +35,55 @@ class AccountsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 118),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          topPad + 16,
+          16,
+          106 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header row matching SS3
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                Text(
-                  'All Accounts',
-                  style: AppTheme.titleStyle(size: 24, weight: FontWeight.w700),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _showAccountsInfo(context),
-                  borderRadius: BorderRadius.circular(12),
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.info_outline_rounded,
-                      color: AppColors.textSecondary,
-                      size: 18,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'All Accounts',
+                      style: AppTheme.titleStyle(size: 24, weight: FontWeight.w700),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () => _showAccountsInfo(context),
+                      borderRadius: BorderRadius.circular(12),
+                      child: const Padding(
+                        padding: EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.info_outline_rounded,
+                          color: AppColors.textSecondary,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const Spacer(),
                 Material(
                   color: AppColors.cardBg,
-                  shape: const StadiumBorder(
-                    side: BorderSide(color: AppColors.cardBorder),
-                  ),
+                  shape: const StadiumBorder(side: BorderSide(color: AppColors.cardBorder)),
                   child: InkWell(
                     onTap: () => AddEditAccountSheet.show(context),
                     customBorder: const StadiumBorder(),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       child: Text(
                         '+  Add account',
-                        style: AppTheme.titleStyle(
-                          size: 14.5,
-                          weight: FontWeight.w600,
-                        ),
+                        style: AppTheme.titleStyle(size: 14.5, weight: FontWeight.w600),
                       ),
                     ),
                   ),
@@ -92,13 +97,10 @@ class AccountsScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Transactions based balance, active accounts',
+                    'Active accounts',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.bodyStyle(
-                      size: 12.5,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTheme.bodyStyle(size: 12.5, color: AppColors.textSecondary),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -133,10 +135,7 @@ class AccountsScreen extends ConsumerWidget {
                   child: _SummaryBalanceCard(
                     title: 'Available Balance',
                     value: showBalance
-                        ? MoneyFormatter.format(
-                            availableBalance,
-                            symbol: currencySymbol,
-                          )
+                        ? MoneyFormatter.format(availableBalance, symbol: currencySymbol)
                         : '*****',
                     onInfo: () => _showInfoDialog(
                       context,
@@ -150,10 +149,7 @@ class AccountsScreen extends ConsumerWidget {
                   child: _SummaryBalanceCard(
                     title: 'Available Credit',
                     value: showBalance
-                        ? MoneyFormatter.format(
-                            availableCredit,
-                            symbol: currencySymbol,
-                          )
+                        ? MoneyFormatter.format(availableCredit, symbol: currencySymbol)
                         : '*****',
                     onInfo: () => _showInfoDialog(
                       context,
@@ -186,10 +182,7 @@ class AccountsScreen extends ConsumerWidget {
                             const SizedBox(width: 10),
                             Text(
                               group.$2,
-                              style: AppTheme.titleStyle(
-                                size: 18,
-                                weight: FontWeight.w600,
-                              ),
+                              style: AppTheme.titleStyle(size: 18, weight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -200,18 +193,17 @@ class AccountsScreen extends ConsumerWidget {
                             summary: items[i],
                             showBalance: showBalance,
                             currencySymbol: currencySymbol,
-                            onTap: () =>
-                                context.push('/account/${items[i].account.id}'),
+                            onTap: () => context.push('/account/${items[i].account.id}'),
                             onLongPress: () => AddEditAccountSheet.show(
                               context,
                               account: items[i].account,
                             ),
-                            onPayBill: (items[i].isCreditCard &&
-                                    items[i].outstandingPaise > 0)
+                            onPayBill:
+                                (items[i].isCreditCard && items[i].outstandingPaise > 0)
                                 ? () => PayCreditCardBillSheet.show(
-                                      context,
-                                      cardSummary: items[i],
-                                    )
+                                    context,
+                                    cardSummary: items[i],
+                                  )
                                 : null,
                           ),
                         ],
@@ -244,12 +236,7 @@ class AccountsScreen extends ConsumerWidget {
           body,
           style: AppTheme.bodyStyle(size: 14, color: AppColors.textSecondary),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
       ),
     );
   }
@@ -283,12 +270,9 @@ class _SummaryBalanceCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.bodyStyle(
-                    size: 13,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
                 ),
               ),
               const SizedBox(width: 4),
@@ -303,13 +287,13 @@ class _SummaryBalanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.amountStyle(
-              size: 19,
-              weight: FontWeight.w700,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.amountStyle(size: 19, weight: FontWeight.w700),
             ),
           ),
         ],
@@ -341,14 +325,8 @@ class _AccountCard extends StatelessWidget {
     final displayBalance = !showBalance
         ? '*****'
         : summary.isCreditCard
-            ? MoneyFormatter.format(
-                summary.outstandingPaise,
-                symbol: currencySymbol,
-              )
-            : MoneyFormatter.format(
-                summary.balancePaise,
-                symbol: currencySymbol,
-              );
+        ? MoneyFormatter.format(summary.outstandingPaise, symbol: currencySymbol)
+        : MoneyFormatter.format(summary.balancePaise, symbol: currencySymbol);
 
     return Material(
       color: AppColors.cardBg,
@@ -375,10 +353,7 @@ class _AccountCard extends StatelessWidget {
                           acc.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.titleStyle(
-                            size: 16.5,
-                            weight: FontWeight.w500,
-                          ),
+                          style: AppTheme.titleStyle(size: 16.5, weight: FontWeight.w500),
                         ),
                         if (summary.isCreditCard && showBalance) ...[
                           const SizedBox(height: 3),
@@ -394,16 +369,22 @@ class _AccountCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(
-                    displayBalance,
-                    style: AppTheme.amountStyle(
-                      size: 16,
-                      weight: FontWeight.w600,
-                      color: !showBalance
-                          ? AppColors.textPrimary
-                          : (summary.isCreditCard && summary.outstandingPaise > 0)
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        displayBalance,
+                        style: AppTheme.amountStyle(
+                          size: 16,
+                          weight: FontWeight.w600,
+                          color: !showBalance
+                              ? AppColors.textPrimary
+                              : (summary.isCreditCard && summary.outstandingPaise > 0)
                               ? AppColors.expense
                               : AppColors.textPrimary,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -421,10 +402,7 @@ class _AccountCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onPayBill,
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       side: const BorderSide(color: AppColors.income),
@@ -463,12 +441,10 @@ class PayCreditCardBillSheet extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<PayCreditCardBillSheet> createState() =>
-      _PayCreditCardBillSheetState();
+  ConsumerState<PayCreditCardBillSheet> createState() => _PayCreditCardBillSheetState();
 }
 
-class _PayCreditCardBillSheetState
-    extends ConsumerState<PayCreditCardBillSheet> {
+class _PayCreditCardBillSheetState extends ConsumerState<PayCreditCardBillSheet> {
   late final TextEditingController _amountCtrl;
   final _noteCtrl = TextEditingController(text: 'Credit card bill payment');
   String? _fromAccountId;
@@ -480,9 +456,7 @@ class _PayCreditCardBillSheetState
   void initState() {
     super.initState();
     _amountCtrl = TextEditingController(
-      text: MoneyFormatter.formatPlainInput(
-        widget.cardSummary.outstandingPaise,
-      ),
+      text: MoneyFormatter.formatPlainInput(widget.cardSummary.outstandingPaise),
     );
   }
 
@@ -498,8 +472,7 @@ class _PayCreditCardBillSheetState
     final symbol = ref.watch(currencySymbolProvider);
     final accounts = ref.watch(accountsStreamProvider).asData?.value ?? const [];
     final sourceAccounts = accounts
-        .where((a) =>
-            a.id != widget.cardSummary.account.id && a.type != 'credit_card')
+        .where((a) => a.id != widget.cardSummary.account.id && a.type != 'credit_card')
         .toList(growable: false);
 
     if (_fromAccountId == null && sourceAccounts.isNotEmpty) {
@@ -529,10 +502,7 @@ class _PayCreditCardBillSheetState
               const SizedBox(height: 4),
               Text(
                 'Outstanding: ${MoneyFormatter.format(widget.cardSummary.outstandingPaise, symbol: symbol)}',
-                style: AppTheme.bodyStyle(
-                  size: 13,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 14),
               if (sourceAccounts.isEmpty)
@@ -540,10 +510,7 @@ class _PayCreditCardBillSheetState
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
                     'Add a Bank, Cash, or Wallet account first to pay from.',
-                    style: AppTheme.bodyStyle(
-                      size: 13,
-                      color: AppColors.warning,
-                    ),
+                    style: AppTheme.bodyStyle(size: 13, color: AppColors.warning),
                   ),
                 )
               else ...[
@@ -552,21 +519,14 @@ class _PayCreditCardBillSheetState
                   decoration: const InputDecoration(labelText: 'Pay From'),
                   dropdownColor: AppColors.surfaceElevated,
                   items: sourceAccounts
-                      .map(
-                        (a) => DropdownMenuItem(
-                          value: a.id,
-                          child: Text(a.name),
-                        ),
-                      )
+                      .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
                       .toList(growable: false),
                   onChanged: (v) => setState(() => _fromAccountId = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _amountCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   style: AppTheme.amountStyle(size: 18),
                   decoration: InputDecoration(
                     labelText: 'Payment Amount ($symbol)',
@@ -599,10 +559,7 @@ class _PayCreditCardBillSheetState
                   const SizedBox(height: 8),
                   Text(
                     _error!,
-                    style: AppTheme.bodyStyle(
-                      size: 13,
-                      color: AppColors.expense,
-                    ),
+                    style: AppTheme.bodyStyle(size: 13, color: AppColors.expense),
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -612,18 +569,16 @@ class _PayCreditCardBillSheetState
                     onPressed: _saving
                         ? null
                         : () async {
-                            final amt = MoneyFormatter.parseToPaise(
-                              _amountCtrl.text,
-                            );
+                            final amt = MoneyFormatter.parseToPaise(_amountCtrl.text);
                             if (amt == null || amt <= 0) {
-                              setState(
-                                () => _error = 'Enter a valid positive amount.',
-                              );
+                              setState(() => _error = 'Enter a valid positive amount.');
                               return;
                             }
                             if (_fromAccountId == null) return;
                             setState(() => _saving = true);
-                            await ref.read(appDatabaseProvider).upsertTransaction(
+                            await ref
+                                .read(appDatabaseProvider)
+                                .upsertTransaction(
                                   type: 'transfer',
                                   amountPaise: amt,
                                   dateTimeMs: _date.millisecondsSinceEpoch,
@@ -661,8 +616,7 @@ class AddEditAccountSheet extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<AddEditAccountSheet> createState() =>
-      _AddEditAccountSheetState();
+  ConsumerState<AddEditAccountSheet> createState() => _AddEditAccountSheetState();
 }
 
 class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
@@ -755,9 +709,10 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
               ],
             ),
             const SizedBox(height: 14),
-            Text('Account type',
-                style: AppTheme.bodyStyle(
-                    size: 13, color: AppColors.textSecondary)),
+            Text(
+              'Account type',
+              style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -811,8 +766,7 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _limitCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
                 ],
@@ -859,19 +813,17 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
                 ),
                 subtitle: Text(
                   'Remind 3 days before and on due day',
-                  style: AppTheme.bodyStyle(
-                    size: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTheme.bodyStyle(size: 12, color: AppColors.textSecondary),
                 ),
                 value: _billReminder,
                 onChanged: (v) => setState(() => _billReminder = v),
               ),
             ],
             const SizedBox(height: 14),
-            Text('Colour',
-                style: AppTheme.bodyStyle(
-                    size: 13, color: AppColors.textSecondary)),
+            Text(
+              'Colour',
+              style: AppTheme.bodyStyle(size: 13, color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 10,
@@ -924,9 +876,8 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter an account name')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Please enter an account name')));
       return;
     }
 
@@ -934,8 +885,7 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
     final parsedOpen = openRaw.isEmpty
         ? 0
         : (MoneyFormatter.parseToPaise(openRaw, allowNegative: true) ?? 0);
-    final storedOpening =
-        _type == 'credit_card' ? -parsedOpen.abs() : parsedOpen;
+    final storedOpening = _type == 'credit_card' ? -parsedOpen.abs() : parsedOpen;
 
     int? limitPaise;
     int? stmtDay;
@@ -946,23 +896,20 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
           ? 0
           : (MoneyFormatter.parseToPaise(_limitCtrl.text) ?? 0);
       if (limitPaise <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enter a valid credit limit')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Enter a valid credit limit')));
         return;
       }
       stmtDay = int.tryParse(_statementDayCtrl.text.trim());
       if (stmtDay != null && (stmtDay < 1 || stmtDay > 31)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Statement day must be 1 to 31')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Statement day must be 1 to 31')));
         return;
       }
       dueDay = int.tryParse(_dueDayCtrl.text.trim());
       if (dueDay != null && (dueDay < 1 || dueDay > 31)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Payment due day must be 1 to 31')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Payment due day must be 1 to 31')));
         return;
       }
     }
@@ -971,16 +918,16 @@ class _AddEditAccountSheetState extends ConsumerState<AddEditAccountSheet> {
     try {
       final db = ref.read(appDatabaseProvider);
       await db.upsertAccount(
-            id: widget.account?.id,
-            name: name,
-            type: _type,
-            openingBalancePaise: storedOpening,
-            colorHex: _color.toARGB32(),
-            creditLimitPaise: limitPaise,
-            statementDay: stmtDay,
-            paymentDueDay: dueDay,
-            billReminderEnabled: _type == 'credit_card' ? _billReminder : false,
-          );
+        id: widget.account?.id,
+        name: name,
+        type: _type,
+        openingBalancePaise: storedOpening,
+        colorHex: _color.toARGB32(),
+        creditLimitPaise: limitPaise,
+        statementDay: stmtDay,
+        paymentDueDay: dueDay,
+        billReminderEnabled: _type == 'credit_card' ? _billReminder : false,
+      );
       if (_type == 'credit_card' && _billReminder) {
         await AutomationService.checkCreditCardBillReminders(db);
       }

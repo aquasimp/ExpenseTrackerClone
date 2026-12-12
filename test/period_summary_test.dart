@@ -4,8 +4,26 @@ import 'package:gist_money/core/theme/app_colors.dart';
 import 'package:gist_money/data/db/app_database.dart';
 import 'package:gist_money/data/db/seed_ids.dart';
 import 'package:gist_money/data/providers/database_providers.dart';
+import 'package:gist_money/data/providers/home_dashboard_providers.dart';
 
 void main() {
+  test('Reporting months and weeks cross year boundaries', () {
+    final date = DateTime(2026, 1, 2);
+    final m = resolveCashFlowRange(
+      CashFlowRange.thisMonth,
+      firstDayOfMonth: 5,
+      nowOverride: date,
+    );
+    expect(m.start, DateTime(2025, 12, 5));
+    expect(m.end, DateTime(2026, 1, 5));
+    final w = resolveCashFlowRange(
+      CashFlowRange.thisWeek,
+      firstDayOfWeek: 7,
+      nowOverride: date,
+    );
+    expect(w.start, DateTime(2025, 12, 28));
+    expect(w.end, DateTime(2026, 1, 4));
+  });
   group('AppDatabase & Money Math', () {
     late AppDatabase db;
 
@@ -97,8 +115,7 @@ void main() {
         } else if (t.type == 'transfer') {
           deltas[t.accountId] = (deltas[t.accountId] ?? 0) - t.amountPaise;
           if (t.toAccountId != null) {
-            deltas[t.toAccountId!] =
-                (deltas[t.toAccountId!] ?? 0) + t.amountPaise;
+            deltas[t.toAccountId!] = (deltas[t.toAccountId!] ?? 0) + t.amountPaise;
           }
         }
       }
@@ -107,7 +124,7 @@ void main() {
           a.id: AccountWithBalance(
             account: a,
             balancePaise: a.openingBalancePaise + (deltas[a.id] ?? 0),
-          )
+          ),
       };
 
       expect(byId[SeedIds.cashAccountId]!.balancePaise, 4400000); // ₹44,000
