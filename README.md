@@ -38,5 +38,5 @@ flutter build apk --debug
 - **Release signing:** `android/app/build.gradle.kts` configures the `release` build type with `signingConfigs.getByName("debug")`; configure a private release keystore before distributing builds.
 - **PIN hashing:** `lib/data/services/security_service.dart` hashes app-lock PINs with a single pass of SHA-256 and a static salt rather than a slow KDF with a per-user random salt.
 - **Legacy naming:** The Dart package (`gist_money`), Android `applicationId` (`com.gistmoney.gist_money`), and WorkManager task identifiers (`gist_money_periodic_automation_v1`, `gist_money_cloud_sync`) still use the earlier `gist_money` name.
-- **Platform and repo hygiene:** Android-only, no `LICENSE` file, and no CI workflow configured.
+- **Platform and repo hygiene:** Android-only with no CI workflow configured. Licensed under [Apache-2.0](LICENSE).
 - **Unused dependency:** `url_launcher` is declared in `pubspec.yaml` without active imports in `lib/`.
