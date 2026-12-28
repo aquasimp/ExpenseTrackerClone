@@ -17,7 +17,7 @@ class FirebaseNotConfiguredException implements Exception {
 
   @override
   String toString() =>
-      'Firebase is not configured yet. Follow the setup steps in README.md (flutterfire configure, SHA-1/SHA-256, Google provider, and Firestore) before signing in.';
+      'Firebase is not configured yet. Follow the setup steps in docs/cloud-setup.md (flutterfire configure, SHA-1/SHA-256, Google provider, and Firestore) before signing in.';
 }
 
 class SyncBlockedSignOutException implements Exception {
