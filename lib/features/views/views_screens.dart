@@ -10,9 +10,9 @@ import 'package:gist_money/shared/widgets/transaction_list_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-// ---------------------------------------------------------------------------
+// -
 // 1. DAY VIEW SCREEN
-// ---------------------------------------------------------------------------
+// -
 
 class DayViewScreen extends ConsumerStatefulWidget {
   const DayViewScreen({super.key});
@@ -245,9 +245,9 @@ class _DayStat extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
+// -
 // 2. CALENDAR VIEW SCREEN
-// ---------------------------------------------------------------------------
+// -
 
 class CalendarViewScreen extends ConsumerStatefulWidget {
   const CalendarViewScreen({super.key});
@@ -540,9 +540,9 @@ class _CalendarViewScreenState extends ConsumerState<CalendarViewScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
+// -
 // 3. CUSTOM VIEW SCREEN
-// ---------------------------------------------------------------------------
+// -
 
 class CustomViewScreen extends ConsumerStatefulWidget {
   const CustomViewScreen({super.key});

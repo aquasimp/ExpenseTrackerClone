@@ -404,7 +404,7 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  // -------------------- SETTINGS --------------------
+  // Settings
 
   Stream<Map<String, String>> watchAllSettings() {
     return select(appSettings).watch().map((rows) {
@@ -429,7 +429,7 @@ class AppDatabase extends _$AppDatabase {
     onPendingSyncMarked?.call();
   }
 
-  // -------------------- ACCOUNTS --------------------
+  // Accounts
 
   Stream<List<Account>> watchActiveAccounts() {
     return (select(accounts)
@@ -496,7 +496,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- CATEGORIES --------------------
+  // Categories
 
   Stream<List<Category>> watchActiveCategories() {
     return (select(categories)
@@ -557,7 +557,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- TAGS --------------------
+  // Tags
 
   Stream<List<Tag>> watchActiveTags() {
     return (select(tags)
@@ -608,7 +608,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- TRANSACTIONS & ATTACHMENTS --------------------
+  // Transactions & Attachments
 
   Stream<List<Transaction>> watchActiveTransactions() {
     return (select(transactions)
@@ -783,7 +783,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- BUDGETS --------------------
+  // Budgets
 
   Stream<List<Budget>> watchActiveBudgets() {
     return (select(budgets)
@@ -850,7 +850,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- SCHEDULED TRANSACTIONS --------------------
+  // Scheduled Transactions
 
   Stream<List<ScheduledTxn>> watchActiveScheduledTxns() {
     return (select(scheduledTxns)
@@ -954,7 +954,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- LENDING & BORROWING --------------------
+  // Lending & Borrowing
 
   Stream<List<Lending>> watchActiveLendings() {
     return (select(lendings)
@@ -1105,7 +1105,7 @@ class AppDatabase extends _$AppDatabase {
     await markPendingSync();
   }
 
-  // -------------------- CLOUD SYNC & RESET --------------------
+  // Cloud Sync & Reset
 
   Future<List<Account>> getAccountsSince(int sinceMs) =>
       (select(accounts)..where((t) => t.updatedAt.isBiggerThanValue(sinceMs))).get();
