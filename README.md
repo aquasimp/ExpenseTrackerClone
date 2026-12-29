@@ -1,8 +1,10 @@
 # Xencia
 
-Offline-first Android expense tracker for rupee-denominated accounts. Built to keep daily spending, budgets, scheduled transactions, and personal lendings in a local SQLite database without requiring an account or network connection. Amounts are stored as integer paise rather than floating-point numbers.
+Track expenses, budgets and repayments on Android without creating an account. Xencia keeps records in SQLite and stores ₹42.75 as 4,275 paise so totals stay exact.
 
-<img src="download-site/screens/home.png" alt="Xencia home screen" width="260">
+Start as a guest, record a transaction and compare the monthly summary with a CSV export. [Money tests](test/money_formatter_test.dart) · [CSV tests](test/csv_service_test.dart) · [Optional cloud setup](docs/cloud-setup.md)
+
+<img src="download-site/screens/home.png" alt="Xencia home screen" width="230"> <img src="download-site/screens/stats.png" alt="Monthly spending statistics" width="230">
 
 ## Stack
 
@@ -14,7 +16,7 @@ Offline-first Android expense tracker for rupee-denominated accounts. Built to k
 
 ## Local setup
 
-Requires Flutter and the Android SDK with an emulator or device attached:
+Use Flutter 3.47 or later with Dart 3.14 or later, the Android SDK and an emulator or device.
 
 ```bash
 flutter pub get
@@ -33,10 +35,8 @@ flutter test
 flutter build apk --debug
 ```
 
-## Rough edges
+## Before distributing
 
-- **Release signing:** `android/app/build.gradle.kts` configures the `release` build type with `signingConfigs.getByName("debug")`; configure a private release keystore before distributing builds.
-- **PIN hashing:** `lib/data/services/security_service.dart` hashes app-lock PINs with a single pass of SHA-256 and a static salt rather than a slow KDF with a per-user random salt.
-- **Legacy naming:** The Dart package (`gist_money`), Android `applicationId` (`com.gistmoney.gist_money`), and WorkManager task identifiers (`gist_money_periodic_automation_v1`, `gist_money_cloud_sync`) still use the earlier `gist_money` name.
-- **Platform and repo hygiene:** Android-only with no CI workflow configured. Licensed under [Apache-2.0](LICENSE).
-- **Unused dependency:** `url_launcher` is declared in `pubspec.yaml` without active imports in `lib/`.
+The Android release build uses a debug signing configuration. Set up private release signing before distributing an APK. The optional local PIN uses a static salt and single-pass hash. Treat it as a convenience lock. The Android application ID still uses the original `gist_money` name.
+
+[Flutter checks](.github/workflows/checks.yml) · [Apache-2.0](LICENSE)
